@@ -60,7 +60,7 @@ its own Worker version with a preview URL. Three consequences:
 ## Data model
 
 **A `users` row is a board column, not a person.** A couple shares one column through two `user_emails` rows.
-Everything about *watching* — watched, currently-watching, reveals, timers, statuses — attributes to `users.id`,
+Everything about _watching_ — watched, currently-watching, reveals, timers, statuses — attributes to `users.id`,
 taken from the caller, never the client. Authorship, reactions and the feed's read mark key on the individual's
 email, because a byline and an unread badge belong to a person. The email is never serialized to the client.
 
@@ -90,7 +90,7 @@ Request and response shapes live in `src/index.js`. What follows is the reasonin
 - **Show and season URLs must be `''` or `http(s)`**: the value becomes an `href`, and a `javascript:` URL would run
   in every viewer's session.
 - **Check-and-write races are closed in one statement**: duplicate names via `INSERT … ON CONFLICT DO NOTHING
-  RETURNING`, currently-watching via `INSERT … WHERE NOT EXISTS`, the episode-count shrink guard via a conditional
+RETURNING`, currently-watching via `INSERT … WHERE NOT EXISTS`, the episode-count shrink guard via a conditional
   `UPDATE`. Two gaps are known and accepted: an episode-scoped write can land above a concurrent shrink, and two
   people adding different new emoji at 11 can push a note past the 12-reaction cap. The cap is a layout guard, and
   closing either costs more legibility than the miscount costs anyone.
@@ -110,7 +110,7 @@ Request and response shapes live in `src/index.js`. What follows is the reasonin
   falls mid-evening in Eastern time. It reads live from `posts`, so a deleted note leaves the feed with no cleanup.
   `unread_count` counts the whole window, so the badge can exceed the list.
 - **`POST /api/feed/seen` requires `Content-Type: application/json`** (415 otherwise) even though it ignores the body.
-  Without it the request is a CORS *simple* request, and a hostile page could clear someone's badge cross-site with
+  Without it the request is a CORS _simple_ request, and a hostile page could clear someone's badge cross-site with
   the Access cookie attached. Every other mutation is already protected by its schema rejecting a non-JSON body.
 - **Timer `skip` only affects notes written after it; an offset correction moves notes already written.** The
   frontend offers one or the other depending on whether a session is live. A correction is one constant shift per

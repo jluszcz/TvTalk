@@ -347,12 +347,9 @@ Broadly, the routes cover:
 - **The what's-new feed** — recent notes by other people, and the per-person mark
   that clears the bell's badge.
 
-**The route-by-route contract — request and response shapes, status codes, and
-the reasoning behind each rule — lives in
-[`AGENTS.md`](AGENTS.md#api-routes).** It is deliberately not repeated here: the
-table this section used to hold had quietly fallen three features behind the code
-it described, which is what a second copy of an API reference is always drifting
-towards.
+**Request and response shapes live in `src/index.js`, and the reasoning behind
+the routes' rules in [`AGENTS.md`](AGENTS.md#api-rules).** Neither is repeated
+here: a second copy of an API reference always drifts from the code.
 
 ## Database Schema
 
@@ -378,9 +375,8 @@ none of them need to know shows exist at all.
 than by a migration — see [The roster](#the-roster). Every other table is created
 by `migrations/*.sql`, which carry their own commentary on why each column exists.
 
-**The column-by-column schema lives in
-[`AGENTS.md`](AGENTS.md#database-schema)**, kept in one place for the same reason
-the API is.
+The data model's cross-cutting rules are in
+[`AGENTS.md`](AGENTS.md#data-model).
 
 ## Authentication
 

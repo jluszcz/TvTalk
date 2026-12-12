@@ -505,7 +505,7 @@ app.patch('/api/seasons/:season_id', zValidator('json', seasonPatch, onInvalid),
     // The reverse race is not closed: resolveEpisode() reads episode_count and
     // an episode-scoped route writes in a separate statement afterward, so a
     // shrink committing in between can leave that write above the new count.
-    // Accepted rather than fixed — see AGENTS.md's PATCH /api/seasons entry.
+    // Accepted rather than fixed — see AGENTS.md's API rules.
     const season = await c.env.DB.prepare(
         `UPDATE seasons
          SET subtitle = COALESCE(?2, subtitle),

@@ -17,7 +17,7 @@
         "prepare": "husky"
     },
     "lint-staged": {
-        "*.{js,css}": "prettier --write"
+        "*": "prettier --write --ignore-unknown"
     },
     "author": "Jacob Luszcz",
     "license": "MIT",

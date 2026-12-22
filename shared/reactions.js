@@ -27,8 +27,7 @@ export const MAX_REACTIONS_PER_POST = 12;
 // 👨‍👩‍👧‍👦, flags, and skin-tone variants — while rejecting text, whitespace,
 // the empty string, and two emoji in a row.
 //
-// It also settles the normalization question the old exact-match allow-list had
-// to warn about: `❤️` is U+2764 U+FE0F and a bare `❤` is not RGI, so the
+// It also settles normalization: `❤️` is U+2764 U+FE0F and a bare `❤` is not RGI, so the
 // variation selector is required rather than optional and the table cannot
 // collect two spellings of one reaction. Anchors are required — `\p{RGI_Emoji}`
 // is happy to match in the middle of a string.

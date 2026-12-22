@@ -733,7 +733,7 @@ tr.flash td {
     list-style: none;
     display: flex;
     flex-direction: column;
-    /* Wider than the old 0.4rem so each stripe reads as its own block rather
+    /* Wide enough that each stripe reads as its own block rather
        than one long bar broken by hairlines. */
     gap: 0.75rem;
 }
@@ -1171,10 +1171,10 @@ tr.flash td {
     color: var(--text-faint);
 }
 
-/* Renders inside .post-body, trailing the note's last line. It used to sit on
-   the meta line between the author and the content, where — being present on
-   some notes and not others — it pushed every edited note's body right and
-   undid .post-author's gutter. The margin supplies the gap: .post-body is
+/* Renders inside .post-body, trailing the note's last line. On the meta line
+   between the author and the content it would push every edited note's body
+   right, being present on some notes and not others, and undo .post-author's
+   gutter. The margin supplies the gap: .post-body is
    `pre-wrap`, so a leading space in the markup would be preserved literally
    and would also give the marker somewhere to wrap away from the body. */
 .post-edited {
@@ -1641,9 +1641,9 @@ tr.flash td {
     anchor-name: --timer-info-anchor;
 }
 
-/* A floating card, not an inline caption — it used to sit in normal flow and
-   push the nudge buttons down every time it opened, which is exactly what a
-   tooltip must not do. Always rendered rather than conditionally mounted, so
+/* A floating card, not an inline caption: in normal flow it would push the
+   nudge buttons down every time it opened, which is exactly what a tooltip
+   must not do. Always rendered rather than conditionally mounted, so
    the hover rule further down can reveal it in pure CSS on a pointer device
    without JS ever knowing a hover happened. Hidden by default; .open
    (tap/click, via infoOpen — the only path that exists on a phone, which has
@@ -2078,14 +2078,12 @@ tr.flash td {
         justify-content: center;
     }
 
-    /* The ⋯ trigger gets a full touch target where the old four-glyph action
-       row was held to 32px: that restraint was about a bare × deleting a note
-       under your thumb as you scrolled, and deleting now costs opening a menu
-       and hitting a row that says Delete. One control per note also has the
-       room the four did not. The reply chip's cancel shares .post-action and
+    /* The ⋯ trigger gets a full touch target. A stray tap on it while scrolling
+       is harmless: deleting takes opening the menu and hitting a row that says
+       Delete. The reply chip's cancel shares .post-action and
        stays small — a 44px button would stretch the chip it sits in — so the
-       sizing hangs off .post-menu-trigger rather than .post-action, which keeps
-       the 32px it had. Both selectors are one class, so the trigger — which
+       sizing hangs off .post-menu-trigger rather than .post-action, which stays
+       at 32px. Both selectors are one class, so the trigger — which
        carries both — takes 44px on source order alone. */
     .post-action {
         min-width: 32px;

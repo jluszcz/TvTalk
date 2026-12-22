@@ -969,7 +969,7 @@ function PostForm({ inputRef, replyTo, onCancelReply, onPost }) {
         if (posted) setBody((current) => bodyAfterPost(current, body));
     };
 
-    // Enter still posts, the way it did when this was an <input>. Shift+Enter
+    // Enter posts, as it would in an <input>. Shift+Enter
     // is the escape hatch for a line break, which renders because .post-body is
     // white-space: pre-wrap. `enterkeyhint="send"` on the box below is what says
     // so on a phone: a textarea's return key is otherwise labelled with a plain

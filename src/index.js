@@ -1451,9 +1451,9 @@ app.post(
             // Pause and resume both act on an existing session, and neither may
             // revive one that has already gone stale — that is precisely the
             // failure sessionOffsetSecs exists to prevent, and computing the
-            // banked total in SQL (via julianday) bypassed it entirely: a pause
+            // banked total in SQL (via julianday) would bypass it: a pause
             // clicked the morning after would bank the whole overnight gap and
-            // stamp last_activity_at as if the session had been live all along.
+            // stamp last_activity_at as if the session were live all along.
             // Read the row and ask the shared helper first, in JS, so pause and
             // resume see exactly the same staleness rule a read does.
             const existing = await c.env.DB.prepare(

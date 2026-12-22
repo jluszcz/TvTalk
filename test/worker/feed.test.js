@@ -63,7 +63,7 @@ describe('groupNotes', () => {
         expect(groups).toHaveLength(1);
     });
 
-    // The reason the gap rule replaced a calendar-day rule: created_at is UTC,
+    // Why groups end on a gap rather than a calendar day: created_at is UTC,
     // and UTC midnight is 8pm Eastern, so an evening session straddles it.
     it('does not split an evening session that crosses UTC midnight', () => {
         const groups = groupNotes([

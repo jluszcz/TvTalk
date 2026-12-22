@@ -12,10 +12,10 @@ export const FEED_MAX_EVENTS = 10;
 // are, because the line carries no count and two notes and five notes both mean
 // go read the episode.
 //
-// This replaced a calendar-day rule, which was wrong for the app's main case.
-// posts.created_at is always UTC, so a "day" boundary falls at 8pm Eastern —
-// inside the evening someone watches an episode — and a session running
-// 7:30-8:30pm ET split into two lines with two timestamps. A gap has no
+// A calendar-day rule would be wrong for the app's main case: posts.created_at
+// is always UTC, so a "day" boundary falls at 8pm Eastern — inside the evening
+// someone watches an episode — and a session running 7:30-8:30pm ET would
+// split into two lines with two timestamps. A gap has no
 // timezone in it at all, so it is right wherever the viewer is, while still
 // separating a note left weeks later from the sitting that produced the rest.
 export const FEED_GROUP_GAP_MS = 6 * 60 * 60 * 1000;

@@ -19,11 +19,10 @@ export function accentClass(source) {
 // What a note's time chip reads. A clamped reply reads `↳` rather than a
 // stamp: it was pulled below its parent (see orderPosts), so its own stamp now
 // reads lower than the note directly above it, and a number that runs backwards
-// down the column is worse than no number. A marker rather than the blank this
-// started as, because the details it displaces live in the chip's `title`,
-// which is hover-only: on a phone a blank chip left a clamped reply with no
-// time information at all, and a clamped *tail* note strictly worse off than
-// before, since it had been showing a plain date. The marker also says why the
+// down the column is worse than no number. A marker rather than a blank,
+// because the details it displaces live in the chip's `title`, which is
+// hover-only: on a phone a blank chip would leave a clamped reply with no time
+// information at all. The marker also says why the
 // stamp is absent instead of merely being absent. The span is rendered by Post
 // either way, so the fixed-width gutter that lines every body up is untouched.
 export function postTimeText(entry) {

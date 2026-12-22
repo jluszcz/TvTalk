@@ -785,8 +785,8 @@ describe('POST /api/seasons/:season_id/episodes/:episode/timer { action: "skip" 
         await timer('alice@example.com', 7, 'start');
         // Rewrite running_since to a known 1200s ago so the running segment
         // alone accounts for the whole total — elapsed_secs stays 0, which is
-        // exactly the state that silently swallowed every backward skip before
-        // this fix.
+        // exactly the state where a clamp against elapsed_secs would swallow
+        // every backward skip.
         const since = new Date(Date.now() - 1200_000).toISOString();
         await env.DB.prepare(
             'UPDATE watch_sessions SET running_since = ?, last_activity_at = ? WHERE user_id = ?',

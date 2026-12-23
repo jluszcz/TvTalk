@@ -1,9 +1,8 @@
 import { h } from 'preact';
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import htm from 'htm';
-import { api } from './api.js';
-import { useRefreshGuard, useRefreshOnFocus } from './hooks.js';
-import { relativeTime, feedLine, withServerSkew } from './utils.js';
+import { useFeed } from './use-feed.js';
+import { relativeTime, feedLine } from './utils.js';
 import { seasonPath } from './routes.js';
 import { Icon } from './icons.js';
 
@@ -16,6 +15,30 @@ function eventPath(event, shows) {
     return show
         ? seasonPath(show, event.season_number, event.episode)
         : `/#/season/${event.season_id}/episode/${event.episode}`;
+}
+
+// The lines themselves, newest first, each linking to its episode.
+export function FeedList({ events, shows, nowMs, onChoose }) {
+    return html`
+        <ul class="feed-list">
+            ${events.map(
+                (event) => html`
+                    <li
+                        key=${`${event.season_id}-${event.episode}-${event.at}-${event.author_name}`}
+                    >
+                        <a
+                            class=${'feed-item' + (event.unread ? ' unread' : '')}
+                            href=${eventPath(event, shows)}
+                            onClick=${onChoose}
+                        >
+                            <span class="feed-text">${feedLine(event)}</span>
+                            <span class="feed-when">${relativeTime(event.at, nowMs)}</span>
+                        </a>
+                    </li>
+                `,
+            )}
+        </ul>
+    `;
 }
 
 // The panel: the scrim, the list, and the phone layout's close button. Split
@@ -110,65 +133,22 @@ function FeedPanel({ data, shows, error, onClose, onDismiss }) {
                       ? html`<p class="feed-empty">Loading…</p>`
                       : events.length === 0
                         ? html`<p class="feed-empty">Nothing new yet.</p>`
-                        : html`
-                              <ul class="feed-list">
-                                  ${events.map(
-                                      (event) => html`
-                                          <li
-                                              key=${`${event.season_id}-${event.episode}-${event.at}-${event.author_name}`}
-                                          >
-                                              <a
-                                                  class=${
-                                                      'feed-item' + (event.unread ? ' unread' : '')
-                                                  }
-                                                  href=${eventPath(event, shows)}
-                                                  onClick=${onClose}
-                                              >
-                                                  <span class="feed-text">${feedLine(event)}</span>
-                                                  <span class="feed-when"
-                                                      >${relativeTime(event.at, nowMs)}</span
-                                                  >
-                                              </a>
-                                          </li>
-                                      `,
-                                  )}
-                              </ul>
-                          `
+                        : html`<${FeedList}
+                              events=${events}
+                              shows=${shows}
+                              nowMs=${nowMs}
+                              onChoose=${onClose}
+                          />`
             }
         </div>
     `;
 }
 
 // The bell and its badge.
-//
-// Fetches through useRefreshGuard like every other fetch in the app, so a slow
-// response cannot overwrite a newer one, and refetches on focus so the badge is
-// right after the tab has been in the background.
 export function FeedBell({ shows }) {
-    const [data, setData] = useState(null);
-    const [error, setError] = useState(null);
+    const { data, error, unread, markSeen } = useFeed({ enabled: true });
     const [open, setOpen] = useState(false);
-    // Whether the badge has been cleared optimistically. Deliberately separate
-    // from the per-event `unread` flags, which keep their marks until the next
-    // fetch — otherwise every mark would vanish from under you at the moment
-    // you opened the panel to read them.
-    const [seen, setSeen] = useState(false);
     const triggerRef = useRef(null);
-
-    const fetchFeed = useCallback(
-        async () => withServerSkew(await api('/api/feed'), Date.now()),
-        [],
-    );
-    const applyFeed = useCallback((next) => {
-        setData(next);
-        setSeen(false);
-    }, []);
-    const { refresh, beginMutation, endMutation } = useRefreshGuard(fetchFeed, applyFeed);
-    useRefreshOnFocus(refresh, setError);
-
-    useEffect(() => {
-        refresh().catch((err) => setError(err.message));
-    }, [refresh]);
 
     const close = useCallback(() => setOpen(false), []);
     // Escape, the scrim, and the close button leave you where you started, so
@@ -179,36 +159,6 @@ export function FeedBell({ shows }) {
         triggerRef.current?.focus();
         close();
     }, [close]);
-
-    const markSeen = useCallback(async () => {
-        setSeen(true);
-        // Brackets the same optimistic-write race every other mutation in this
-        // app guards against: a focus refetch landing between the optimistic
-        // setSeen(true) and this POST resolving would otherwise apply a
-        // response fetched before the server was stamped, carrying the old
-        // unread_count — the badge would come back and stay wrong until some
-        // later fetch. beginMutation defers that refetch until endMutation
-        // below lets it through.
-        beginMutation();
-        try {
-            // The empty body is not a payload — the server stamps its own clock
-            // and ignores whatever arrives. It is the content type that matters:
-            // the route requires it so that a cross-site POST has to clear a
-            // preflight first (see the route in src/index.js), and a request
-            // announcing JSON should carry some.
-            await api('/api/feed/seen', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: '{}',
-            });
-        } catch {
-            // Not worth a banner in the header: the badge coming back is the
-            // whole story, and the next open retries it.
-            setSeen(false);
-        } finally {
-            endMutation();
-        }
-    }, [beginMutation, endMutation]);
 
     // Marking read is driven by an effect rather than by the click, because
     // the two things it needs — the panel being open and there being a
@@ -234,7 +184,6 @@ export function FeedBell({ shows }) {
         markSeen();
     }, [open, data, markSeen]);
 
-    const unread = seen ? 0 : (data?.unread_count ?? 0);
     const label = unread > 0 ? `What's new (${unread} unread)` : "What's new";
 
     return html`

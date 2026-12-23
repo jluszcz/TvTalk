@@ -6,6 +6,7 @@ import {
     parseRoute,
     resolveRoute,
     targetPath,
+    pageTitle,
 } from '../../frontend/routes.js';
 
 const shows = withSlugs([
@@ -123,5 +124,24 @@ describe('targetPath', () => {
     it('is null for a show or season the board does not have', () => {
         expect(targetPath({ showId: 8, seasonId: null, episode: null }, shows, seasons)).toBe(null);
         expect(targetPath({ showId: 1, seasonId: 8, episode: null }, shows, seasons)).toBe(null);
+    });
+});
+
+describe('pageTitle', () => {
+    it.each([
+        ['/', 'TV Talk'],
+        ['/Survivor', 'Survivor · TV Talk'],
+        ['/Survivor/51', 'Survivor Season 51 · TV Talk'],
+        ['/Survivor/51/10', 'Survivor Season 51 Episode 10 · TV Talk'],
+        ['/Nonesuch', 'TV Talk'],
+    ])('titles %s "%s"', (path, title) => {
+        expect(pageTitle(resolve(path), shows, seasons)).toBe(title);
+    });
+
+    it('falls back when the board has lost the show or season', () => {
+        expect(pageTitle({ showId: 8, seasonId: 9, episode: 1 }, shows, seasons)).toBe('TV Talk');
+        expect(pageTitle({ showId: 1, seasonId: 8, episode: 1 }, shows, seasons)).toBe(
+            'Survivor · TV Talk',
+        );
     });
 });

@@ -96,6 +96,13 @@ body {
     letter-spacing: -0.01em;
 }
 
+.title a {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+}
+
 .theme-btn {
     padding: 6px 8px;
     border: 0;
@@ -1866,8 +1873,46 @@ tr.flash td {
         padding: 14px 16px;
     }
 
+    .title a {
+        min-height: 44px;
+    }
+
     .app {
-        padding: 20px 16px;
+        padding: 16px;
+    }
+
+    /* The board is what people come for, so everything above it is packed to
+       leave it as much of the first screen as it can: no card around the Now
+       Watching chips, which also buys them the width to share a line, and the
+       show filter on a full row so sorting and adding fit on the one below. */
+    .now-watching {
+        gap: 6px;
+        padding: 0;
+        margin-bottom: 12px;
+        border: 0;
+        background: none;
+    }
+
+    .show-filter {
+        flex: 1 0 100%;
+    }
+
+    .show-filter-select {
+        flex: 1;
+        height: 44px;
+        max-width: none;
+    }
+
+    .board-controls {
+        gap: 8px;
+    }
+
+    .board-controls .sort-btn {
+        padding-inline: 0.65rem;
+    }
+
+    .add-season-noun {
+        display: none;
     }
 
     td,
@@ -2318,6 +2363,10 @@ tr.flash td {
 /* Hover effects only where a pointer can actually hover. On a touch device a
    :hover rule latches after a tap and stays until you tap something else. */
 @media (hover: hover) {
+    .title a:hover {
+        text-decoration: underline;
+    }
+
     .theme-btn:hover {
         color: var(--text);
         background: var(--surface-hover);

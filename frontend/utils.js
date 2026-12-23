@@ -221,8 +221,16 @@ export function formatAdjust(secs) {
     return `${sign}${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+// What a watch timer is doing, from its session and the offset sessionOffsetSecs
+// gives for it now. A session with no offset is one that has gone stale.
+export function clockPhase(session, offset) {
+    if (!session) return 'none';
+    if (offset === null) return 'expired';
+    return session.running_since ? 'running' : 'paused';
+}
+
 // A nudge tap's next total: `delta` added to `current`, held inside ±max.
-// Pulled out of WatchTimer so the arithmetic — including the "already at the
+// Pulled out of useWatchTimer so the arithmetic — including the "already at the
 // limit" case, where the result equals `current` and the caller should treat
 // the tap as a no-op — has a test that doesn't need a DOM. `max` is passed in
 // rather than imported, so this file (otherwise dependency-free) doesn't need

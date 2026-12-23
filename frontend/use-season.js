@@ -133,7 +133,7 @@ export function useSeason(seasonId, { onEdited }) {
     // Absolute rather than a delta, matching the route: a retried or duplicated
     // PUT then still lands on the same total instead of compounding. The
     // accumulation that makes a run of taps add up lives entirely on
-    // WatchTimer's side, in a local total it seeds from adjust_secs — this
+    // useWatchTimer's side, in a local total it seeds from adjust_secs — this
     // call only ever carries what that total already is.
     const setOffsetAdjust = (episode, adjustSecs) =>
         mutate(() =>
@@ -148,7 +148,7 @@ export function useSeason(seasonId, { onEdited }) {
     // setOffsetAdjust does: each tap is a distinct, intentional jump — the
     // same as pause banking a running segment — not a display total to
     // converge on, so there's no accumulation-on-retry hazard for an
-    // absolute value to guard against. See WatchTimer's applySkip for how a
+    // absolute value to guard against. See useWatchTimer's skip for how a
     // failed tap still reverts exactly, regardless of what order two
     // overlapping taps' responses land in.
     const setTimerSkip = (episode, deltaSecs) =>

@@ -28,6 +28,7 @@ import {
     seasonsOfShow,
     moveTarget,
     linkLabel,
+    clockPhase,
 } from '../../frontend/utils.js';
 import { sessionOffsetSecs } from '../../shared/session.js';
 
@@ -763,4 +764,14 @@ describe('skipLabel', () => {
             "Won't watch recap: Bob & Carol",
         );
     });
+});
+
+describe('clockPhase', () => {
+    const session = { elapsed_secs: 5, running_since: '2026-01-01T00:00:00.000Z' };
+    it.each([
+        [null, null, 'none'],
+        [session, null, 'expired'],
+        [session, 5, 'running'],
+        [{ ...session, running_since: null }, 5, 'paused'],
+    ])('%o at %s is %s', (s, offset, phase) => expect(clockPhase(s, offset)).toBe(phase));
 });

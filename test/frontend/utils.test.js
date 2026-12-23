@@ -29,6 +29,7 @@ import {
     moveTarget,
     linkLabel,
     clockPhase,
+    mergeTimer,
 } from '../../frontend/utils.js';
 import { sessionOffsetSecs } from '../../shared/session.js';
 
@@ -774,4 +775,31 @@ describe('clockPhase', () => {
         [session, 5, 'running'],
         [{ ...session, running_since: null }, 5, 'paused'],
     ])('%o at %s is %s', (s, offset, phase) => expect(clockPhase(s, offset)).toBe(phase));
+});
+
+describe('mergeTimer', () => {
+    const data = {
+        now: '2026-01-01T00:00:10.000Z',
+        serverSkewMs: 0,
+        episodes: [
+            { episode: 1, session: null, adjust_secs: 0, posts: [] },
+            { episode: 2, session: null, adjust_secs: 0, posts: [] },
+        ],
+    };
+    const session = { elapsed_secs: 9, running_since: null, last_activity_at: 'x' };
+
+    it('replaces one episode and leaves the others untouched', () => {
+        const timer = { now: '2026-01-01T00:00:20.000Z', session, adjust_secs: 15 };
+        const next = mergeTimer(data, 2, timer, Date.parse('2026-01-01T00:00:19.000Z'));
+        expect(next.episodes[1]).toMatchObject({ session, adjust_secs: 15 });
+        expect(next.episodes[1].posts).toBe(data.episodes[1].posts);
+        expect(next.episodes[0]).toBe(data.episodes[0]);
+        expect(next.now).toBe(timer.now);
+        expect(next.serverSkewMs).toBe(1000);
+    });
+
+    it('ignores an answer older than what is on screen', () => {
+        const timer = { now: '2026-01-01T00:00:05.000Z', session, adjust_secs: 0 };
+        expect(mergeTimer(data, 2, timer, 0)).toBe(data);
+    });
 });

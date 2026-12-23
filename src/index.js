@@ -1394,6 +1394,36 @@ app.delete('/api/posts/:post_id', async (c) => {
     return c.json({ success: true, post_id: postId });
 });
 
+// The caller's timer for one episode, read often by an open episode screen so that
+// a shared column's two phones agree. Deliberately writes nothing: counting as
+// activity would let an abandoned screen keep its own timer alive forever. A stale
+// session is returned as it is, for the client to show as expired.
+app.get('/api/seasons/:season_id/episodes/:episode/timer', async (c) => {
+    const [me, resolved] = await callerAndEpisode(c);
+    if (!me) return c.json({ error: 'Your account is not on the watch list' }, 403);
+    if (resolved.error) return c.json({ error: resolved.error }, resolved.status);
+
+    const key = [me.id, resolved.season.id, resolved.episode];
+    const [session, offset] = await Promise.all([
+        c.env.DB.prepare(
+            `SELECT elapsed_secs, running_since, last_activity_at
+             FROM watch_sessions WHERE user_id = ? AND season_id = ? AND episode = ?`,
+        )
+            .bind(...key)
+            .first(),
+        c.env.DB.prepare(
+            'SELECT adjust_secs FROM watch_offsets WHERE user_id = ? AND season_id = ? AND episode = ?',
+        )
+            .bind(...key)
+            .first(),
+    ]);
+    return c.json({
+        now: new Date().toISOString(),
+        session,
+        adjust_secs: offset?.adjust_secs ?? 0,
+    });
+});
+
 // The watch timer. A session also goes stale after three hours without a
 // start, pause, resume, or post (see shared/session.js) — stop is the
 // explicit, on-demand way to reach that same "no session" state, for whoever

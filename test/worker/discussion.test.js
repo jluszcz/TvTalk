@@ -1959,3 +1959,36 @@ describe('POST /api/seasons/:season_id/episodes/:episode/posts/move', () => {
         expect((await row(id)).episode).toBe(7);
     });
 });
+
+describe('GET /api/seasons/:season_id/episodes/:episode/timer', () => {
+    const read = (email, episode = 7) =>
+        req('GET', `/api/seasons/45/episodes/${episode}/timer`, { email });
+
+    it('gives both halves of a shared column the same timer', async () => {
+        await timer('bob@example.com', 7, 'start');
+        const { session, adjust_secs, now } = await (await read('carol@example.com')).json();
+        expect(session.running_since).not.toBeNull();
+        expect(adjust_secs).toBe(0);
+        expect(Date.parse(now)).not.toBeNaN();
+    });
+
+    it("does not show another column's timer", async () => {
+        await timer('bob@example.com', 7, 'start');
+        expect((await (await read('alice@example.com')).json()).session).toBeNull();
+    });
+
+    it('does not count as activity', async () => {
+        await timer('alice@example.com', 7, 'start');
+        const old = new Date(Date.now() - 3_600_000).toISOString();
+        await env.DB.prepare('UPDATE watch_sessions SET last_activity_at = ?').bind(old).run();
+        const { session } = await (await read('alice@example.com')).json();
+        expect(session.last_activity_at).toBe(old);
+        const row = await env.DB.prepare('SELECT last_activity_at FROM watch_sessions').first();
+        expect(row.last_activity_at).toBe(old);
+    });
+
+    it('answers 403 before 404', async () => {
+        expect((await read('stranger@example.com', 99)).status).toBe(403);
+        expect((await read('alice@example.com', 99)).status).toBe(404);
+    });
+});

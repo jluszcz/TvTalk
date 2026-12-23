@@ -1,7 +1,11 @@
 import { useState, useEffect, useCallback } from 'preact/hooks';
 import { api } from './api.js';
 import { useRefreshGuard, useRefreshOnFocus } from './hooks.js';
-import { withServerSkew } from './utils.js';
+import { createRefreshGuard } from './refresh-guard.js';
+import { withServerSkew, mergeTimer } from './utils.js';
+
+// How often an open episode screen checks a live timer someone else may share.
+const TIMER_SYNC_MS = 10_000;
 
 // One season's discussion and everything that changes it, with no opinion about
 // how it is drawn: the desktop page and the phone screens share it. `onEdited`
@@ -28,12 +32,36 @@ export function useSeason(seasonId, { onEdited }) {
             .finally(() => setLoading(false));
     }, [refresh]);
 
+    // The timer check has a guard of its own. On the one above, starting a check
+    // would discard a full refresh in flight. Mutations count on both, so a
+    // check already under way when a tap is made cannot undo it.
+    const [timerGuard] = useState(createRefreshGuard);
+
+    const checkTimer = useCallback(
+        async (episode) => {
+            const token = timerGuard.startFetch();
+            if (token === null) return;
+            try {
+                const timer = await api(`/api/seasons/${seasonId}/episodes/${episode}/timer`);
+                if (!timerGuard.isCurrent(token)) return;
+                const receivedMs = Date.now();
+                setData((cur) => cur && mergeTimer(cur, episode, timer, receivedMs));
+            } catch {
+                // The next check, or the next refetch, says the same thing.
+            } finally {
+                timerGuard.endFetch();
+            }
+        },
+        [timerGuard, seasonId],
+    );
+
     // Resolves true on success and false on failure so callers that need to know
     // (PostForm keeps the user's typed text on failure rather than clearing a box
     // it never actually posted) can gate on it; the other callers just ignore it.
     const mutate = useCallback(
         async (run, { suppressError, onFailure } = {}) => {
             beginMutation();
+            timerGuard.beginMutation();
             try {
                 await run();
                 // Goes through the guard rather than fetching inline: called while
@@ -61,10 +89,12 @@ export function useSeason(seasonId, { onEdited }) {
                 }
                 return false;
             } finally {
+                // No check is owed: the season refresh that follows covers it.
+                timerGuard.endMutation();
                 endMutation();
             }
         },
-        [refresh, beginMutation, endMutation],
+        [refresh, beginMutation, endMutation, timerGuard],
     );
 
     const reveal = (episode) =>
@@ -217,5 +247,18 @@ export function useSeason(seasonId, { onEdited }) {
         },
         refreshAfterEdit,
         refreshAfterMove,
+        checkTimer,
     };
+}
+
+// Keeps a live timer in step with the other half of a shared column. The timer
+// alone, never the notes, so watching along brings nobody's notes with it.
+export function useTimerSync({ checkTimer }, episode, live) {
+    useEffect(() => {
+        if (!live) return undefined;
+        const id = setInterval(() => {
+            if (document.visibilityState === 'visible') checkTimer(episode);
+        }, TIMER_SYNC_MS);
+        return () => clearInterval(id);
+    }, [checkTimer, episode, live]);
 }

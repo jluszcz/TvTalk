@@ -163,7 +163,7 @@ export function useRoute() {
         return () => document.removeEventListener('click', handler);
     }, [navigate]);
 
-    return { route, setRoute, navigate };
+    return { route, setRoute, navigate, goBack };
 }
 
 // Refetch when the tab regains focus, so changes other people made while this

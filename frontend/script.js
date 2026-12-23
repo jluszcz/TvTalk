@@ -86,7 +86,8 @@ function App() {
     useEffect(() => {
         const path = target && targetPath(target, shows, seasons);
         if (path && path !== window.location.pathname + window.location.hash) {
-            window.history.replaceState(null, '', path);
+            // Keeps the entry's state, which goBack reads its depth from.
+            window.history.replaceState(window.history.state, '', path);
         }
     }, [target, shows, seasons]);
 

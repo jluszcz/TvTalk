@@ -7,6 +7,7 @@ import {
     resolveRoute,
     targetPath,
     pageTitle,
+    parentPath,
 } from '../../frontend/routes.js';
 
 const shows = withSlugs([
@@ -144,4 +145,14 @@ describe('pageTitle', () => {
             'Survivor · TV Talk',
         );
     });
+});
+
+describe('parentPath', () => {
+    it.each([
+        ['/Survivor/51/10', '/Survivor/51'],
+        ['/Survivor/51', '/Survivor'],
+        ['/Survivor', '/'],
+    ])('%s goes up to %s', (from, to) =>
+        expect(parentPath(resolve(from), shows, seasons)).toBe(to),
+    );
 });

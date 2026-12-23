@@ -101,6 +101,15 @@ export function targetPath(target, shows, seasons) {
     return season ? seasonPath(show, season.number, target.episode) : null;
 }
 
+// Where Back goes from a target reached by a direct link: one level up.
+export function parentPath(target, shows, seasons) {
+    if (target.episode != null) {
+        return targetPath({ ...target, episode: null }, shows, seasons) ?? '/';
+    }
+    if (target.seasonId != null) return showPath(shows.find((s) => s.id === target.showId));
+    return '/';
+}
+
 // The document title for a resolved target: "Survivor Season 51 Episode 10 · TV
 // Talk", down to the level it reaches, or the bare site name for the whole board
 // and for a target that is null or that the board has lost.

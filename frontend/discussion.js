@@ -1,23 +1,18 @@
 import { h } from 'preact';
-import { useState, useEffect, useMemo, useRef } from 'preact/hooks';
+import { useState, useEffect, useRef } from 'preact/hooks';
 import htm from 'htm';
-import { useSubmitGuard } from './hooks.js';
 import {
     seasonLabel,
     linkLabel,
-    orderPosts,
     formatOffset,
     formatAdjust,
     clampAdjust,
     settledAdjust,
-    quoteSnippet,
-    bodyAfterPost,
-    replyTargetGone,
     shouldScrollToEpisode,
-    skipLabel,
 } from './utils.js';
 import { sessionOffsetSecs, MAX_OFFSET_ADJUST_SECS } from '../shared/session.js';
 import { useSeason } from './use-season.js';
+import { useLocalDraft, useEpisode, usePostForm } from './use-episode.js';
 import { PostList } from './post.js';
 import { prefersReducedMotion } from './board.js';
 import { Icon } from './icons.js';
@@ -149,16 +144,7 @@ export function SeasonPage({ season, route, routeEpisode, backHref, onOpenEpisod
                             serverSkewMs=${data.serverSkewMs}
                             open=${routeEpisode === ep.episode}
                             onToggle=${() => toggleEpisode(ep.episode)}
-                            onReveal=${actions.reveal}
-                            onHide=${actions.hide}
-                            onPost=${actions.addPost}
-                            onDelete=${actions.removePost}
-                            onEdit=${actions.editPost}
-                            onReact=${actions.setReaction}
-                            onTimer=${actions.setTimer}
-                            onOffsetAdjust=${actions.setOffsetAdjust}
-                            onSkip=${actions.setTimerSkip}
-                            onStatus=${actions.setStatus}
+                            actions=${actions}
                             onMoved=${refreshAfterMove}
                         />`,
                 )}
@@ -169,45 +155,27 @@ export function SeasonPage({ season, route, routeEpisode, backHref, onOpenEpisod
 
 // One episode's board. Locked boards are the default: you see the count and who
 // wrote, plus your own notes, and nothing else until you choose to open it.
-function EpisodeBoard({
-    ep,
-    season,
-    meId,
-    serverSkewMs,
-    open,
-    onToggle,
-    onReveal,
-    onHide,
-    onPost,
-    onDelete,
-    onEdit,
-    onReact,
-    onTimer,
-    onOffsetAdjust,
-    onSkip,
-    onStatus,
-    onMoved,
-}) {
-    const placed = useMemo(() => orderPosts(ep.posts), [ep.posts]);
-
-    // Episode-scoped, so the chip and the note it points at cannot drift apart, and
-    // so one board's half-written reply does not follow you to another.
-    const [replyTo, setReplyTo] = useState(null);
-    // Episode-scoped for the same reason as replyTo — one note editable per
-    // board at a time, by construction.
-    //
-    // Passed to PostList below as onStartEdit=${setEditingId} — a raw setter,
-    // not a call guarded by EditForm's canCancel(). So clicking the ✎ on a
-    // different note unmounts an in-flight EditForm instead of being blocked
-    // while its save is still in flight. That's mild, and in fact correct: the
-    // user already pressed Save, so letting that save land is the right
-    // outcome, not a bug. canCancel() only guards backing out via Cancel or
-    // Escape — i.e. not saving at all — it isn't meant to, and doesn't, cover
-    // navigating away to edit something else instead.
-    const [editingId, setEditingId] = useState(null);
-    // Which post's ⋯ menu is open, or null for none — one at a time, same as
-    // editingId, and episode-scoped for the same reason.
-    const [menuFor, setMenuFor] = useState(null);
+function EpisodeBoard({ ep, season, meId, serverSkewMs, open, onToggle, actions, onMoved }) {
+    // Owned here rather than inside PostForm so tapping Reply can focus the box.
+    const inputRef = useRef(null);
+    const draft = useLocalDraft();
+    const {
+        placed,
+        startReply,
+        cancelReply,
+        submitPost,
+        editingId,
+        setEditingId,
+        saveEdit,
+        menuFor,
+        toggleMenu,
+        react,
+        others,
+        myCount,
+        skips,
+        mySkip,
+        hiddenCount,
+    } = useEpisode({ ep, meId, actions, draft, inputRef });
     // Whether the skip menu is open. Episode-scoped for the same reason menuFor
     // is — one open menu per board, by construction — and local rather than in
     // SkipControl so tapping a different episode's control cannot leave two open.
@@ -215,65 +183,9 @@ function EpisodeBoard({
     // Whether the move dialog is up. Episode-scoped like the menus above: the
     // dialog moves this board's notes and no other's.
     const [moving, setMoving] = useState(false);
-    // Owned here rather than inside PostForm so tapping Reply can focus the box.
-    const inputRef = useRef(null);
-
-    const startReply = (post) => {
-        setReplyTo({
-            id: post.id,
-            author_name: post.mine ? 'You' : post.author_name,
-            snippet: quoteSnippet(post.body),
-        });
-        // Raises the keyboard on a phone with the chip already in place.
-        inputRef.current?.focus();
-    };
-
-    const submitPost = async (body) => {
-        const replyToId = replyTo?.id ?? null;
-        // A chip whose note was deleted mid-compose can only keep failing, and
-        // it takes the whole compose box down with it: the text stays (a failed
-        // post must not discard it), so every later attempt sends the same dead
-        // parent id and fails identically. Dropping the chip lets the next
-        // attempt go out as an ordinary note; the banner says what happened.
-        //
-        // Both paths clear through a functional update keyed on the id, for the
-        // reason saveEdit's does: the user may have raised a chip on a
-        // different note while this was in flight, and neither a late success
-        // nor a dead parent should close over it.
-        const clearChip = () => setReplyTo((cur) => (cur?.id === replyToId ? null : cur));
-        const posted = await onPost(ep.episode, body, replyToId, {
-            onFailure: (err) => {
-                if (replyTargetGone(replyToId, err)) clearChip();
-            },
-        });
-        if (posted) clearChip();
-        return posted;
-    };
-
-    const saveEdit = async (postId, body) => {
-        const saved = await onEdit(postId, body);
-        // Stay in the editor on failure: the banner explains why, and the rewritten
-        // text is still in the box rather than discarded.
-        // The functional update matters: the user may have cancelled this note's
-        // editor and opened a different one while this save was in flight, so a
-        // stale success must not close an editor it does not own.
-        if (saved) setEditingId((cur) => (cur === postId ? null : cur));
-    };
-
-    // Choosing an emoji closes the menu, whether it added or removed one.
-    const react = (postId, emoji, on) => {
-        setMenuFor(null);
-        return onReact(postId, emoji, on);
-    };
 
     const summary =
         ep.count === 0 ? 'no notes' : `${ep.count} ${ep.count === 1 ? 'note' : 'notes'}`;
-    const others = ep.authors.filter((a) => !a.mine).map((a) => a.name);
-    const skips = skipLabel(ep.statuses, meId);
-    const mySkip = ep.statuses?.find((s) => s.user_id === meId) ?? null;
-    // The caller's own notes are serialized even on a locked board, so this
-    // count is exact whether or not the board is readable.
-    const myCount = ep.posts.filter((p) => p.mine).length;
 
     return html`
         <div
@@ -313,7 +225,7 @@ function EpisodeBoard({
                                         !ep.readable &&
                                         html`<button
                                             class="reveal-btn"
-                                            onClick=${() => onReveal(ep.episode)}
+                                            onClick=${() => actions.reveal(ep.episode)}
                                         >
                                             Show discussion
                                         </button>`
@@ -325,7 +237,7 @@ function EpisodeBoard({
                                         ep.hideable &&
                                         html`<button
                                             class="reveal-btn"
-                                            onClick=${() => onHide(ep.episode)}
+                                            onClick=${() => actions.hide(ep.episode)}
                                         >
                                             Hide discussion
                                         </button>`
@@ -352,7 +264,11 @@ function EpisodeBoard({
                                             onToggle=${() => setSkipMenuOpen((v) => !v)}
                                             onChoose=${(status, reason) => {
                                                 setSkipMenuOpen(false);
-                                                return onStatus(ep.episode, status, reason);
+                                                return actions.setStatus(
+                                                    ep.episode,
+                                                    status,
+                                                    reason,
+                                                );
                                             }}
                                         />`
                                     }
@@ -362,9 +278,9 @@ function EpisodeBoard({
                                             session=${ep.session}
                                             adjustSecs=${ep.adjust_secs ?? 0}
                                             serverSkewMs=${serverSkewMs}
-                                            onAction=${(action) => onTimer(ep.episode, action)}
-                                            onAdjust=${(secs) => onOffsetAdjust(ep.episode, secs)}
-                                            onSkip=${(delta) => onSkip(ep.episode, delta)}
+                                            onAction=${(action) => actions.setTimer(ep.episode, action)}
+                                            onAdjust=${(secs) => actions.setOffsetAdjust(ep.episode, secs)}
+                                            onSkip=${(delta) => actions.setTimerSkip(ep.episode, delta)}
                                         />`
                                     }
                                 </div>
@@ -374,21 +290,18 @@ function EpisodeBoard({
                             placed=${placed}
                             meId=${meId}
                             onReply=${startReply}
-                            onDelete=${onDelete}
+                            onDelete=${actions.removePost}
                             editingId=${editingId}
                             onStartEdit=${setEditingId}
                             onCancelEdit=${() => setEditingId(null)}
                             onSaveEdit=${saveEdit}
                             menuFor=${menuFor}
-                            onToggleMenu=${(id) => setMenuFor((cur) => (cur === id ? null : id))}
+                            onToggleMenu=${toggleMenu}
                             onReact=${react}
                         />
                         ${
-                            !ep.readable &&
-                            ep.count > ep.posts.length &&
-                            html`<div class="hidden-note">
-                                — ${ep.count - ep.posts.length} notes hidden —
-                            </div>`
+                            hiddenCount > 0 &&
+                            html`<div class="hidden-note">— ${hiddenCount} notes hidden —</div>`
                         }
                         ${
                             moving &&
@@ -407,8 +320,8 @@ function EpisodeBoard({
                             meId &&
                             html`<${PostForm}
                                 inputRef=${inputRef}
-                                replyTo=${replyTo}
-                                onCancelReply=${() => setReplyTo(null)}
+                                draft=${draft}
+                                onCancelReply=${cancelReply}
                                 onPost=${submitPost}
                             />`
                         }
@@ -792,31 +705,9 @@ function WatchTimer({ session, adjustSecs, serverSkewMs, onAction, onAdjust, onS
 
 // Posting is not optimistic: the offset is assigned by the server from your
 // live session, so there is nothing correct to render until it answers.
-function PostForm({ inputRef, replyTo, onCancelReply, onPost }) {
-    const [body, setBody] = useState('');
-    const { busy, run } = useSubmitGuard();
-
-    const submit = async (e) => {
-        e.preventDefault();
-        const posted = await run(body, (trimmed) => onPost(trimmed));
-        // The box stays editable during the flight, so it may no longer hold
-        // what was submitted: bodyAfterPost clears only the text that actually
-        // posted, and leaves anything typed on top of it alone. It compares
-        // against the raw `body` captured by this render, not the trimmed text
-        // that was sent — see utils.js for why the difference bit.
-        if (posted) setBody((current) => bodyAfterPost(current, body));
-    };
-
-    // Enter posts, as it would in an <input>. Shift+Enter
-    // is the escape hatch for a line break, which renders because .post-body is
-    // white-space: pre-wrap. `enterkeyhint="send"` on the box below is what says
-    // so on a phone: a textarea's return key is otherwise labelled with a plain
-    // ⏎, which promises a newline this form does not give it.
-    const keyDown = (e) => {
-        if (e.key !== 'Enter' || e.shiftKey) return;
-        e.preventDefault();
-        submit(e);
-    };
+function PostForm({ inputRef, draft, onCancelReply, onPost }) {
+    const { body, replyTo } = draft;
+    const { busy, submit, keyDown } = usePostForm({ draft, onPost });
 
     // The textarea deliberately stays enabled while a post is in flight.
     // Disabling a focused textarea blurs it, which on a phone tears the keyboard
@@ -855,7 +746,7 @@ function PostForm({ inputRef, replyTo, onCancelReply, onPost }) {
                     enterkeyhint="send"
                     placeholder="Write a note…"
                     value=${body}
-                    onInput=${(e) => setBody(e.target.value)}
+                    onInput=${(e) => draft.setBody(e.target.value)}
                     onKeyDown=${keyDown}
                 ></textarea>
             </div>

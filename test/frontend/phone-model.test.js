@@ -11,6 +11,7 @@ import {
     watchContents,
     showsSections,
     seasonSummary,
+    pullState,
 } from '../../frontend/phone/model.js';
 
 describe('episodeMenuItems', () => {
@@ -215,4 +216,33 @@ describe('showsSections', () => {
         );
         expect(seasonSummary(seasons[3], users, 'a').watching).toEqual([]);
     });
+});
+
+describe('pullState', () => {
+    it.each([
+        [
+            { startTop: 0, dx: 0, dy: 60 },
+            { distance: 30, armed: false },
+        ],
+        [
+            { startTop: 0, dx: 0, dy: 128 },
+            { distance: 64, armed: true },
+        ],
+        [
+            { startTop: 0, dx: 0, dy: 900 },
+            { distance: 96, armed: true },
+        ],
+        [
+            { startTop: 40, dx: 0, dy: 200 },
+            { distance: 0, armed: false },
+        ],
+        [
+            { startTop: 0, dx: 0, dy: -50 },
+            { distance: 0, armed: false },
+        ],
+        [
+            { startTop: 0, dx: 90, dy: 80 },
+            { distance: 0, armed: false },
+        ], // the episode row
+    ])('%o', (pull, state) => expect(pullState(pull)).toEqual(state));
 });

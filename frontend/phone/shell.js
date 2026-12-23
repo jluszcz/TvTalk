@@ -3,6 +3,7 @@ import { useState, useRef, useLayoutEffect } from 'preact/hooks';
 import htm from 'htm';
 import { Icon } from '../icons.js';
 import { Sheet } from './sheet.js';
+import { usePull } from './use-pull.js';
 
 const html = htm.bind(h);
 
@@ -45,10 +46,12 @@ const scrollKey = () => `${window.history.state?.depth ?? 0}:${window.location.p
 
 // A screen under the tab bar. `menu` draws the ⋯ sheet's contents, given a
 // function that closes it. An error is a banner above the content, never instead
-// of it.
-export function Screen({ title, subtitle, onBack, menu, error, children }) {
+// of it. `onRefresh` is what pulling down does; it resolves once done, having
+// reported any failure itself.
+export function Screen({ title, subtitle, onBack, menu, error, onRefresh, children }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const bodyRef = useRef(null);
+    const { distance, refreshing } = usePull(bodyRef, onRefresh);
 
     useLayoutEffect(() => {
         const key = scrollKey();
@@ -69,7 +72,25 @@ export function Screen({ title, subtitle, onBack, menu, error, children }) {
                 menuOpen=${menuOpen}
             />
             ${error && html`<div class="error">${error}</div>`}
-            <div class="screen-body" ref=${bodyRef}>${children}</div>
+            <div class="screen-body" ref=${bodyRef}>
+                ${
+                    // Room above the list rather than a transform on it, which
+                    // would become what a position: fixed sheet is fixed to.
+                    (distance > 0 || refreshing) &&
+                    html`<div
+                        class="pull"
+                        role="status"
+                        aria-label=${refreshing ? 'Refreshing' : undefined}
+                        style=${refreshing ? undefined : { height: `${distance}px` }}
+                    >
+                        <span
+                            class=${'spinner' + (refreshing ? '' : ' waiting')}
+                            aria-hidden="true"
+                        ></span>
+                    </div>`
+                }
+                ${children}
+            </div>
             ${
                 menuOpen &&
                 html`<${Sheet} label="More" onClose=${() => setMenuOpen(false)}>

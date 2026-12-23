@@ -21,6 +21,7 @@ export function SeasonScreen({
     meId,
     error,
     onToggleWatched,
+    onRefreshBoard,
     onBack,
 }) {
     const { data, loading, refresh, refreshAfterEdit } = season;
@@ -73,6 +74,7 @@ export function SeasonScreen({
             onBack=${onBack}
             menu=${(canEdit || url) && menu}
             error=${season.error ?? error}
+            onRefresh=${() => Promise.all([refresh(), onRefreshBoard()])}
         >
             ${
                 !meId &&

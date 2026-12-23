@@ -122,6 +122,7 @@ export function ShowsScreen({
             onBack=${show && onBack}
             menu=${menu}
             error=${error}
+            onRefresh=${onRefresh}
         >
             ${
                 !meId &&

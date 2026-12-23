@@ -76,6 +76,7 @@ export function PhoneApp({ board, actions, target, missing, route, goBack, theme
                 meId=${meId}
                 error=${error}
                 onToggleWatched=${actions.toggle}
+                onRefreshBoard=${actions.refreshBoard}
                 onBack=${back}
                 onEdited=${actions.refreshBoard}
             />`;
@@ -97,6 +98,7 @@ export function PhoneApp({ board, actions, target, missing, route, goBack, theme
                 live=${board.live}
                 error=${error}
                 onSetCurrentlyWatching=${actions.setCurrentlyWatching}
+                onRefresh=${actions.refreshBoard}
             />`;
         }
         return html`<${ShowsScreen}

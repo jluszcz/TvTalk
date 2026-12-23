@@ -140,3 +140,16 @@ export function seasonSummary(season, users, meId) {
         complete: isFullyWatched(season, users.length),
     };
 }
+
+const PULL_ARMED_PX = 64;
+const PULL_MAX_PX = 96;
+
+// How far a finger has pulled a list down, and whether letting go there would
+// refresh it. The list follows at half speed. Only from its top, and only when
+// the movement is more down than across: a row that scrolls sideways is not a
+// pull.
+export function pullState({ startTop, dx, dy }) {
+    const pulling = startTop <= 0 && dy > Math.abs(dx);
+    const distance = pulling ? Math.min(dy / 2, PULL_MAX_PX) : 0;
+    return { distance, armed: distance >= PULL_ARMED_PX };
+}

@@ -104,6 +104,19 @@ html:has(.phone) {
         max(16px, env(safe-area-inset-left), (100% - 728px) / 2);
 }
 
+.pull {
+    display: grid;
+    place-items: center;
+    height: 48px;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 1.6rem;
+}
+
+.pull .waiting {
+    animation: none;
+}
+
 /* The bar runs to the edge of the screen, the links stay above the swipe area. */
 .tab-bar {
     display: flex;

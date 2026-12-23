@@ -404,6 +404,15 @@ export function replyTargetGone(replyToId, err) {
     return replyToId != null && err?.status === 404;
 }
 
+// A response with how far the server's clock is ahead of this device's, so that
+// `Date.now() + serverSkewMs` is the server's time however long after the
+// response it is read. `receivedMs` is Date.now() when the response arrived, and
+// this has to run once per response: worked out later against the same `now`, the
+// skew absorbs the time in between and the server's clock never moves.
+export function withServerSkew(response, receivedMs) {
+    return { ...response, serverSkewMs: Date.parse(response.now) - receivedMs };
+}
+
 // How long ago something happened, at the precision the feed actually claims.
 //
 // The five-minute floor is what keeps the panel from being wrong in its most

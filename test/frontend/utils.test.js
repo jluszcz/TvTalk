@@ -17,6 +17,7 @@ import {
     clampAdjust,
     settledAdjust,
     relativeTime,
+    withServerSkew,
     feedLine,
     shouldScrollToEpisode,
     skipLabel,
@@ -28,6 +29,7 @@ import {
     moveTarget,
     linkLabel,
 } from '../../frontend/utils.js';
+import { sessionOffsetSecs } from '../../shared/session.js';
 
 // ---------------------------------------------------------------------------
 // seasonLabel
@@ -521,6 +523,42 @@ describe('relativeTime', () => {
     // A device clock running fast would otherwise produce "in 3 hours".
     it('clamps a future stamp to just now', () => {
         expect(relativeTime(new Date(now + 60 * 60 * 1000).toISOString(), now)).toBe('just now');
+    });
+});
+
+// ---------------------------------------------------------------------------
+// withServerSkew
+// ---------------------------------------------------------------------------
+
+describe('withServerSkew', () => {
+    const SERVER_NOW = '2026-07-25T21:00:00.000Z';
+    const serverMs = Date.parse(SERVER_NOW);
+
+    it('keeps the rest of the response', () => {
+        const response = { now: SERVER_NOW, episodes: [] };
+        expect(withServerSkew(response, serverMs)).toEqual({ ...response, serverSkewMs: 0 });
+    });
+
+    // The device's clock is an hour fast. Every read of the response has to land
+    // on the server's time plus however long ago the response arrived.
+    it('keeps a running timer moving however long after the response it is read', () => {
+        const receivedMs = serverMs + 3600_000;
+        const { serverSkewMs } = withServerSkew({ now: SERVER_NOW }, receivedMs);
+        const session = {
+            elapsed_secs: 0,
+            running_since: SERVER_NOW,
+            last_activity_at: SERVER_NOW,
+        };
+        const readAfter = (secs) =>
+            sessionOffsetSecs(session, receivedMs + secs * 1000 + serverSkewMs);
+        expect([0, 5, 600].map(readAfter)).toEqual([0, 5, 600]);
+    });
+
+    it('ages a feed line by the time since the response arrived', () => {
+        const receivedMs = serverMs - 3600_000;
+        const { serverSkewMs } = withServerSkew({ now: SERVER_NOW }, receivedMs);
+        const openedMs = receivedMs + 40 * 60_000;
+        expect(relativeTime(SERVER_NOW, openedMs + serverSkewMs)).toBe('40 minutes ago');
     });
 });
 

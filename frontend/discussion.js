@@ -16,6 +16,7 @@ import {
     replyTargetGone,
     shouldScrollToEpisode,
     skipLabel,
+    withServerSkew,
 } from './utils.js';
 import { sessionOffsetSecs, MAX_OFFSET_ADJUST_SECS } from '../shared/session.js';
 import { PostList } from './post.js';
@@ -86,7 +87,7 @@ export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpis
     // One request: the discussion response names each note's author itself, so
     // there is no roster to fetch and merge here.
     const fetchDiscussion = useCallback(
-        () => api(`/api/seasons/${seasonId}/discussion`),
+        async () => withServerSkew(await api(`/api/seasons/${seasonId}/discussion`), Date.now()),
         [seasonId],
     );
 
@@ -277,12 +278,6 @@ export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpis
     // failure erased the most.
     if (!data) return error ? html`<div class="error">${error}</div>` : null;
 
-    // Anchors the ticking chip to the server's clock rather than a possibly-
-    // wrong local one. Recomputed each render from the last response, so it
-    // drifts by at most the age of that response — fine for a display that
-    // only needs to be right to the second.
-    const serverSkewMs = data.now ? Date.parse(data.now) - Date.now() : 0;
-
     return html`
         <div class="season-view">
             <a class="back-link" href=${backHref}>← Board</a>
@@ -333,7 +328,7 @@ export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpis
                             ep=${ep}
                             season=${data.season}
                             meId=${data.me?.id ?? null}
-                            serverSkewMs=${serverSkewMs}
+                            serverSkewMs=${data.serverSkewMs}
                             open=${routeEpisode === ep.episode}
                             onToggle=${() => toggleEpisode(ep.episode)}
                             onReveal=${reveal}

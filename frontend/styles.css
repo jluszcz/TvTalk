@@ -1,3 +1,5 @@
+@import './phone.css';
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -82,6 +84,8 @@ body {
 .container {
     max-width: 760px;
     margin: 0 auto;
+    /* viewport-fit=cover (index.html) lets the page run under the notch. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     background: var(--surface);
     min-height: 100vh;
     min-height: 100dvh;
@@ -582,7 +586,7 @@ tr.watched-all td.show-progress .check-hit {
     color: var(--text-muted);
 }
 
-/* The label is two spans so the phone layout can stack them (see the 640px
+/* The label is two spans so the phone layout can stack them (see the phone
    block). On a wide screen they read as one line, colon and all. */
 .season-sub::before {
     content: ': ';
@@ -866,7 +870,7 @@ tr.flash td {
 
 /* The positioning context the ⋯ menu anchors to on a pointer device. On a
    phone the menu switches to position: fixed and ignores this — see the
-   `max-width: 640px` block. Deliberately no z-index of its own: leaving it
+   phone block. Deliberately no z-index of its own: leaving it
    `auto` means no stacking context is created here, so the menu's z-index
    competes against the whole page rather than only against its siblings
    inside this note. */
@@ -908,7 +912,7 @@ tr.flash td {
    rule above that sets border-left as a shorthand (.post, .post-quote), or
    the shorthand would run after these color-only rules and reset the colour
    right back to transparent/var(--border). AGENTS.md documents the same
-   shorthand-after-color hazard for the @media (max-width: 640px) block
+   shorthand-after-color hazard for the phone block
    further down; this is the same trap outside a media query. */
 .post-mine {
     border-left-color: var(--blue);
@@ -1009,7 +1013,7 @@ tr.flash td {
    layered as duplicate `top` declarations: two `top`s in one rule are exactly
    what a CSS minifier collapses, and the older one is the fallback. Without
    support the rule above stands and the menu opens downward as it always has.
-   Positioned before the `max-width: 640px` block on purpose — that block's
+   Positioned before the phone block on purpose — that block's
    `inset` shorthand has to come later to reset these insets for the bottom
    sheet, which cannot overflow and so has nothing to flip. */
 @supports (position-try-fallbacks: flip-block) {
@@ -1051,7 +1055,7 @@ tr.flash td {
    target and not an obvious one. It sits in the top-right corner rather than
    reading as a full-width Cancel row along the bottom, which is both the
    taller shape and the one nearest the edge iOS Safari's collapsed toolbar
-   claims — see the `max-width: 640px` block. */
+   claims — see the phone block. */
 .post-menu-close {
     display: none;
 }
@@ -1844,7 +1848,7 @@ tr.flash td {
 /* The two boxes have to break lines at exactly the same points, or they
    disagree about the line count and the box comes out a line short or a line
    tall. Everything that decides where a line breaks therefore lives on the
-   pair, never on the textarea alone — including in the `max-width: 640px`
+   pair, never on the textarea alone — including in the phone
    block, which raises the font-size. */
 .post-input,
 .post-input-wrap::after {
@@ -1932,7 +1936,7 @@ tr.flash td {
    source order decides, and the block's old position was not reliably after
    everything it needed to override. Living last removes that whole class of
    bug instead of patching it selector by selector. */
-@media (max-width: 640px) {
+@media (pointer: coarse), (max-width: 640px) {
     .header {
         padding: 14px 16px;
     }
@@ -2215,12 +2219,11 @@ tr.flash td {
        fixed really is viewport-relative), which is why the same DOM serves
        both layouts with no JS measuring anything. It sits flush against the
        bottom edge, so the border and the rounding drop on three sides.
-       Deliberately no env(safe-area-inset-bottom): index.html does not opt
-       into viewport-fit=cover, so iOS already insets the viewport clear of the
-       home indicator.
+       index.html opts into viewport-fit=cover, so the sheet runs under the home
+       indicator and has to pad itself clear of it.
 
-       The 1.5rem of bottom padding is a separate concern from that inset and is
-       load-bearing: while iOS Safari's toolbar is collapsed to its pill, the
+       The 1.5rem of bottom padding on top of that inset is a separate concern and
+       is load-bearing: while iOS Safari's toolbar is collapsed to its pill, the
        strip along the bottom edge belongs to Safari, and a tap there expands
        the toolbar instead of reaching the page. The padding holds the sheet's
        last row up out of that strip. It must stay on the container rather than
@@ -2248,7 +2251,7 @@ tr.flash td {
         position-try-fallbacks: none;
         min-width: 0;
         gap: 0.5rem;
-        padding: 0.6rem 0.9rem 1.5rem;
+        padding: 0.6rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
         border-width: 1px 0 0;
         border-radius: 0.9rem 0.9rem 0 0;
         /* The base rule's shadow falls downward, which is off-screen here. */
@@ -2306,7 +2309,7 @@ tr.flash td {
         position-try-fallbacks: none;
         width: auto;
         max-height: 75vh;
-        padding: 0.6rem 0.9rem 1.5rem;
+        padding: 0.6rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
         border-width: 1px 0 0;
         border-radius: 0.9rem 0.9rem 0 0;
         box-shadow: 0 -4px 16px var(--shadow);
@@ -2380,10 +2383,17 @@ tr.flash td {
     }
 }
 
-/* Touch targets keyed on the input device rather than the viewport, so a
-   tablet — a coarse pointer well above the 640px breakpoint, and therefore
-   still getting the anchored dropdown — has menu rows a finger can hit.
-   Positioned after the mobile block for the usual reason (media queries add no
+/* A sheet on a tablet is as wide as the page and centred, not the full screen. */
+@media (pointer: coarse) and (min-width: 760px) {
+    .post-menu,
+    .feed-panel {
+        max-width: 760px;
+        margin-inline: auto;
+    }
+}
+
+/* Touch targets that a finger needs and a narrow desktop window does not.
+   Positioned after the phone block for the usual reason (media queries add no
    specificity), though nothing in that block sets these properties today. */
 @media (pointer: coarse) {
     .post-menu-item,

@@ -83,7 +83,9 @@ only when working on these files. There is no DOM test suite: put any decision w
   move the colour, not the shape. `Header` picking sun vs moon is the one exception.
 - `icons.js` is the only icon system. A button hosting a `.bi` needs its own `font-size`, because `.bi` sizes in `em`
   and buttons don't inherit the page font.
-- Keep the `@media (max-width: 640px)` block after every base rule it overrides: media queries add no specificity.
+- The phone layout applies to a finger at any size (`pointer: coarse`) or a window of 640px or less. The query is written
+  out in both `layout.js` and `styles.css`. Keep the block that uses it after every base rule it overrides: media queries
+  add no specificity.
   Every `:hover` sits behind `@media (hover: hover)`.
 - Nothing on the bottom edge of a phone sheet should be tappable: while iOS Safari's toolbar is collapsed, that strip
   belongs to Safari. That is why sheet close buttons sit top-right and `.post-menu` keeps its bottom padding —
@@ -104,4 +106,6 @@ only when working on these files. There is no DOM test suite: put any decision w
 - The emoji picker filters `emoji-data.json` through `isReactionEmoji` **at load**, so the engine deciding is the
   engine rendering. Off-screen groups rely on `content-visibility: auto`; don't add a windowing library.
 - The manifest link's `crossorigin="use-credentials"` is load-bearing behind Access. There is deliberately no service
-  worker (a cached board is a stale board) and no `viewport-fit=cover`.
+  worker (a cached board is a stale board).
+- `viewport-fit=cover` lets the page run under the notch and the home indicator, so anything pinned to a screen edge pads
+  itself with `env(safe-area-inset-*)`.

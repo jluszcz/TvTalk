@@ -5,6 +5,7 @@ import { Board, prefersReducedMotion } from '../board.js';
 import { useFeed } from '../use-feed.js';
 import { parentPath, targetPath } from '../routes.js';
 import { Icon } from '../icons.js';
+import { ActivityScreen } from './activity-screen.js';
 import { PhoneSeason } from './episode-screen.js';
 import { Screen, TabBar } from './shell.js';
 import { WatchScreen } from './watch-screen.js';
@@ -98,7 +99,12 @@ export function PhoneApp({
             />`;
         }
         if (screen === 'activity') {
-            return html`<${Screen} key="activity" title="Activity" error=${error} />`;
+            return html`<${ActivityScreen}
+                key="activity"
+                feed=${feed}
+                shows=${shows}
+                error=${error}
+            />`;
         }
         if (screen === 'watch') {
             return html`<${WatchScreen}

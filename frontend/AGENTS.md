@@ -46,6 +46,11 @@ only when working on these files. There is no DOM test suite: put any decision w
 - **No transform, and no animation fill mode, on anything that contains a sheet.** Sheets and the note menu are
   `position: fixed` inside the screen, and a transformed ancestor becomes what they are fixed to. A stacking context on
   the note list would likewise trap the note menu under the note box.
+- Screens slide only for a tapped link or the app's own back arrow (`slideFor`). An iOS edge swipe has already moved the
+  page by the time `popstate` fires, and sliding again would play it twice.
+- **An Activity opening marks read only a response fetched since it opened** (`feed-opening.js`). Opening the tab, and
+  returning to the app with it showing, are both openings; stamping the list already in hand would clear notes nobody
+  was shown.
 - Controls beside the note box call `preventDefault` on `mousedown` and are never `disabled`: either way a tap would take
   focus from the box, and the keyboard with it.
 
@@ -78,6 +83,10 @@ only when working on these files. There is no DOM test suite: put any decision w
 
 - URLs name shows by slug and seasons by number, never by id. `App` resolves a route against the board **once** and
   holds the ids, so a rename in a refetch can't unmount an open season and the text being typed in it.
+- `/shows` and `/activity` are the phone layout's tabs, and `/` is Watch there. On a desktop all three are the board, so a
+  link sent from a phone works anywhere. The names are reserved: a show called "Shows" gets a suffixed slug.
+- Phone screens scroll inside themselves, so the browser restores nothing on Back; `Screen` remembers each history
+  entry's position itself.
 - Asset URLs in `index.html` must be absolute: the shell is served at every depth.
 - Scrolling to an episode on arrival waits on `loading`, not `data`: they land in separate renders, and keyed on
   `data` alone the effect ran against a document with no episode cards and never ran again. The decision is

@@ -30,6 +30,9 @@ Built on Cloudflare Workers with a D1 SQLite database, behind Cloudflare Access.
 - On a phone or tablet, each episode is a full screen built for writing notes as
   you watch: a large clock on top, the note box always in reach
 - Partners who share a column share its watch timer, live on both their phones
+- The phone layout opens on what you're watching: a running timer to go back to,
+  and one tap to any episode of your current seasons, with Shows and Activity in
+  tabs along the bottom
 - Light/dark theme toggle
 - Installs to a phone home screen as a standalone app, with its own icon
 - Zero-code authentication via Cloudflare Access
@@ -86,7 +89,8 @@ watching at different paces don't spoil each other.
 A bell in the header shows what the rest of the group has been saying. Each
 line names one person, one episode, and how long ago — `Alice commented on
 Lanterns Season 1 Episode 3`, `3 hours ago` — and links straight to that
-episode's board. A badge counts what has landed since you last opened it.
+episode's board. A badge counts what has landed since you last opened it. On a
+phone or tablet this is the Activity tab.
 
 A person's notes on one episode in one sitting collapse to a single line, so a
 lively night is one entry rather than twenty. The line carries no note count:

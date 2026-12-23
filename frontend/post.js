@@ -4,6 +4,7 @@ import htm from 'htm';
 import { authorAccent, formatOffsetShort } from './utils.js';
 import { useSubmitGuard } from './hooks.js';
 import { Icon } from './icons.js';
+import { ConfirmButton } from './confirm-button.js';
 import { REACTIONS } from '../shared/reactions.js';
 import { FullEmojiPicker, emojiName } from './emoji-picker.js';
 
@@ -354,13 +355,14 @@ function PostMenuPanel({
                     }
                     ${
                         post.mine &&
-                        html`<button
+                        html`<${ConfirmButton}
                             class="post-menu-item post-menu-item-delete"
-                            onClick=${choose(() => onDelete(post.id))}
-                        >
-                            <${Icon} name="trash" />
-                            <span>Delete</span>
-                        </button>`
+                            icon="trash"
+                            label="Delete"
+                            question="Delete for good?"
+                            hint="Press again to delete this note for good."
+                            onConfirm=${choose(() => onDelete(post.id))}
+                        />`
                     }
                 </div>`
             }

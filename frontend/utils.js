@@ -471,7 +471,18 @@ export function shouldScrollToEpisode({ routeEpisode, ready, scrolled }) {
     return scrolled !== routeEpisode;
 }
 
-// The episode header's summary of who is skipping and why. Collapses to one
+// Whether a press on a button that is asking "are you sure?" counts as the yes
+// (ConfirmButton). One that follows the first too closely is the tail of a
+// double tap, made before there was a question to read.
+const CONFIRM_MIN_MS = 400;
+
+export function confirmsPress(askedAt, now) {
+    return now - askedAt >= CONFIRM_MIN_MS;
+}
+
+// The episode header's summary of who is skipping and why. Worded as "won't
+// watch" because "skip" on screen always means jumping the watch timer.
+// Collapses to one
 // reason when everyone skipping agrees — the usual case, since a recap is a
 // recap for everybody — and falls back to a reason per name when they don't. A
 // single rule that always printed the reason per name would be correct but
@@ -493,7 +504,7 @@ export function skipLabel(statuses, meId) {
 
     const reasons = new Set(ordered.map((s) => s.reason));
     if (reasons.size === 1) {
-        return `Skipped ${ordered[0].reason}: ${ordered.map(nameOf).join(', ')}`;
+        return `Won't watch ${ordered[0].reason}: ${ordered.map(nameOf).join(', ')}`;
     }
-    return `Skipped: ${ordered.map((s) => `${nameOf(s)} (${s.reason})`).join(', ')}`;
+    return `Won't watch: ${ordered.map((s) => `${nameOf(s)} (${s.reason})`).join(', ')}`;
 }

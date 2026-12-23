@@ -217,6 +217,17 @@ export function useSeason(seasonId, { onEdited }) {
     // fetched before the save. Shared by onSaved and onChanged below: onSaved
     // also closes the form, onChanged doesn't, since a show-saved/season-failed
     // result needs the header updated without losing the form's typed values.
+    // For a refetch asked for by the page itself: never rejects, and shows what
+    // went wrong.
+    const refreshShown = useCallback(
+        () =>
+            refresh().then(
+                () => setError(null),
+                (err) => setError(err.message),
+            ),
+        [refresh],
+    );
+
     const refreshAfterEdit = async () => {
         beginMutation();
         try {
@@ -245,6 +256,7 @@ export function useSeason(seasonId, { onEdited }) {
             setOffsetAdjust,
             setStatus,
         },
+        refresh: refreshShown,
         refreshAfterEdit,
         refreshAfterMove,
         checkTimer,

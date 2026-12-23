@@ -68,7 +68,7 @@ only when working on these files. There is no DOM test suite: put any decision w
 - `replyTo`, `editingId` and `menuFor` live in `useEpisode` and the draft it is given: episode-scoped, one at a time per board, and never
   following you to another episode. Clear them with functional updates keyed on the id, so a late response can't
   close a chip or editor raised on a different note.
-- `SeasonPage` renders errors as a banner **above** the view. Never early-return on `error`: it would unmount the open
+- `SeasonView` renders errors as a banner **above** the view. Never early-return on `error`: it would unmount the open
   episode and unposted text on a transient failure.
 - `FeedPanel` snapshots the data it opened with, so a refetch landing while it is open can't clear the unread marks
   out from under the reader. `null` means still loading, not empty.

@@ -280,7 +280,6 @@ function App() {
             target=${target}
             missing=${unresolved && missingRoute === route}
             route=${route}
-            navigate=${navigate}
             goBack=${goBack}
             theme=${theme}
             onToggleTheme=${toggleTheme}

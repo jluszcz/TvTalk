@@ -7,11 +7,12 @@ import { useEpisode, usePostForm } from '../use-episode.js';
 import { useWatchTimer } from '../use-watch-timer.js';
 import { useDraft } from '../drafts.js';
 import { PostList } from '../post.js';
-import { SeasonPage, SKIP_REASONS } from '../discussion.js';
+import { SKIP_REASONS } from '../discussion.js';
 import { MoveNotesDialog } from '../manage.js';
 import { ConfirmButton } from '../confirm-button.js';
 import { Icon } from '../icons.js';
-import { Screen, ScreenHead } from './shell.js';
+import { SeasonScreen } from './season-screen.js';
+import { ScreenHead } from './shell.js';
 import { Sheet } from './sheet.js';
 import { useKeyboard } from './use-keyboard.js';
 import { episodeMenuItems, findEpisode, hiddenNotesLabel, showsCorrection } from './model.js';
@@ -19,8 +20,9 @@ import { episodeMenuItems, findEpisode, hiddenNotesLabel, showsCorrection } from
 const html = htm.bind(h);
 
 // A season on a phone: its page, or one of its episodes full screen. Both draw
-// from one useSeason, so moving between them fetches nothing.
-export function PhoneSeason({ seasonId, seasonHref, route, episode, onBack, navigate, onEdited }) {
+// from one useSeason, so moving between them fetches nothing. The rest of the
+// props are SeasonScreen's.
+export function PhoneSeason({ seasonId, seasonHref, episode, onBack, onEdited, ...page }) {
     const season = useSeason(seasonId, { onEdited });
     if (episode != null) {
         return html`<${EpisodeScreen}
@@ -30,15 +32,12 @@ export function PhoneSeason({ seasonId, seasonHref, route, episode, onBack, navi
             onBack=${onBack}
         />`;
     }
-    return html`<${Screen} key="season" title="Season" onBack=${onBack}>
-        <${SeasonPage}
-            season=${season}
-            route=${route}
-            routeEpisode=${null}
-            backHref="/shows"
-            onOpenEpisode=${(number) => navigate(`${seasonHref}/${number}`)}
-        />
-    <//>`;
+    return html`<${SeasonScreen}
+        season=${season}
+        seasonHref=${seasonHref}
+        onBack=${onBack}
+        ...${page}
+    />`;
 }
 
 export function EpisodeScreen({ season, episode, seasonHref, onBack }) {

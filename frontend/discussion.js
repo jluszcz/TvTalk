@@ -19,13 +19,11 @@ import { EditSeasonForm, MoveNotesDialog } from './manage.js';
 
 const html = htm.bind(h);
 
-export function SeasonView({ seasonId, onEdited, ...page }) {
-    const season = useSeason(seasonId, { onEdited });
-    return html`<${SeasonPage} season=${season} ...${page} />`;
-}
-
-export function SeasonPage({ season, route, routeEpisode, backHref, onOpenEpisode }) {
-    const { data, loading, error, actions, refreshAfterEdit, refreshAfterMove } = season;
+export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpisode, onEdited }) {
+    const { data, loading, error, actions, refreshAfterEdit, refreshAfterMove } = useSeason(
+        seasonId,
+        { onEdited },
+    );
     // Whether the edit-season form is showing in place of the Edit button.
     const [editing, setEditing] = useState(false);
 

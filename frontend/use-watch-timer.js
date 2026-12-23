@@ -99,7 +99,7 @@ export function useWatchTimer({ session, adjustSecs, serverSkewMs, onAction, onA
     // that carries it comes back — but only if this is still the newest
     // nudge in flight; see nudgeSeqRef above. `onAdjust` resolves `mutate`'s
     // own success boolean (use-season.js), so there is nothing to poll: a
-    // rejected PUT already left an error banner up in SeasonPage, this just
+    // rejected PUT already left an error banner up in SeasonView, this just
     // stops the control from disagreeing with it once the dust settles.
     const applyAdjust = async (next) => {
         setPendingAdjust(next);

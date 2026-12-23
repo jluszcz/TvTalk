@@ -37,17 +37,7 @@ function useSlide(ref, route, screen) {
 
 // The phone layout: one screen at a time over a tab bar. `App` holds the board
 // and everything that changes it, and passes the lot.
-export function PhoneApp({
-    board,
-    actions,
-    target,
-    missing,
-    route,
-    navigate,
-    goBack,
-    theme,
-    onToggleTheme,
-}) {
+export function PhoneApp({ board, actions, target, missing, route, goBack, theme, onToggleTheme }) {
     const { users, shows, seasons, meId, loading, error } = board;
     const onRoster = meId != null;
     const feed = useFeed({ enabled: onRoster });
@@ -79,10 +69,14 @@ export function PhoneApp({
                 key=${`season-${target.seasonId}`}
                 seasonId=${target.seasonId}
                 seasonHref=${targetPath({ ...target, episode: null }, shows, seasons)}
-                route=${route}
                 episode=${target.episode}
+                boardSeason=${seasons.find((s) => s.id === target.seasonId)}
+                show=${shows.find((s) => s.id === target.showId)}
+                users=${users}
+                meId=${meId}
+                error=${error}
+                onToggleWatched=${actions.toggle}
                 onBack=${back}
-                navigate=${navigate}
                 onEdited=${actions.refreshBoard}
             />`;
         }

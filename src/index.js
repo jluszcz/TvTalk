@@ -236,9 +236,46 @@ async function callerUser(c) {
     return column && { ...column, email };
 }
 
+// Where the caller's column is up to, for a phone to open on: the live timer
+// touched most recently, and the furthest episode it has reached in each season.
+async function callerPlace(c, me, nowMs) {
+    if (!me) return { liveSession: null, lastEpisodes: new Map() };
+    const [{ results: sessions }, { results: reached }] = await Promise.all([
+        c.env.DB.prepare(
+            `SELECT s.season_id, s.episode, s.elapsed_secs, s.running_since, s.last_activity_at,
+                    COALESCE(o.adjust_secs, 0) AS adjust_secs
+             FROM watch_sessions s
+             LEFT JOIN watch_offsets o
+                 ON o.user_id = s.user_id AND o.season_id = s.season_id AND o.episode = s.episode
+             WHERE s.user_id = ?
+             ORDER BY s.last_activity_at DESC`,
+        )
+            .bind(me.id)
+            .all(),
+        c.env.DB.prepare(
+            `SELECT season_id, MAX(episode) AS episode FROM (
+                 SELECT season_id, episode FROM posts WHERE user_id = ?1
+                 UNION ALL
+                 SELECT season_id, episode FROM watch_sessions WHERE user_id = ?1
+             ) GROUP BY season_id`,
+        )
+            .bind(me.id)
+            .all(),
+    ]);
+    return {
+        // Staleness is sessionOffsetSecs's to decide, so that the board and the
+        // episode's own clock never disagree about whether a timer is live.
+        liveSession: sessions.find((s) => sessionOffsetSecs(s, nowMs) !== null) ?? null,
+        lastEpisodes: new Map(reached.map((r) => [r.season_id, r.episode])),
+    };
+}
+
 app.get('/api/board', async (c) => {
+    const nowMs = Date.now();
+    const caller = callerUser(c);
     const [
         me,
+        place,
         { results: users },
         { results: shows },
         { results: seasons },
@@ -246,7 +283,8 @@ app.get('/api/board', async (c) => {
         { results: counts },
         { results: current },
     ] = await Promise.all([
-        callerUser(c),
+        caller,
+        caller.then((me) => callerPlace(c, me, nowMs)),
         c.env.DB.prepare('SELECT id, name FROM users ORDER BY sort_order ASC, name ASC').all(),
         c.env.DB.prepare('SELECT id, name, url FROM shows ORDER BY name ASC').all(),
         c.env.DB.prepare(
@@ -275,13 +313,16 @@ app.get('/api/board', async (c) => {
     }
 
     return c.json({
+        now: new Date(nowMs).toISOString(),
         me: me ? { id: me.id, name: me.name } : null,
+        live_session: place.liveSession,
         shows,
         users: users.map((u) => ({ ...u, currently_watching: currentByUser.get(u.id) })),
         seasons: seasons.map((s) => ({
             ...s,
             post_count: postCounts.get(s.id) ?? 0,
             watched_by: watchedBySeason.get(s.id),
+            my_last_episode: place.lastEpisodes.get(s.id) ?? null,
         })),
     });
 });

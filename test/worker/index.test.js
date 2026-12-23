@@ -954,3 +954,51 @@ describe('PATCH /api/seasons/:season_id', () => {
         expect(res.status).toBe(403);
     });
 });
+
+describe("GET /api/board — the caller's place", () => {
+    const board = async (email) => (await req('GET', '/api/board', { email })).json();
+    const session = (user, season, episode, minutesAgo) => {
+        const at = new Date(Date.now() - minutesAgo * 60_000).toISOString();
+        return env.DB.prepare('INSERT INTO watch_sessions VALUES (?, ?, ?, 0, ?, ?)')
+            .bind(user, season, episode, at, at)
+            .run();
+    };
+
+    it('returns the most recently active live session with its correction', async () => {
+        await session('user-bob', 1, 3, 60);
+        await session('user-bob', 41, 2, 5);
+        await env.DB.prepare(
+            "INSERT INTO watch_offsets VALUES ('user-bob', 41, 2, -15, '2026-01-01T00:00:00.000Z')",
+        ).run();
+        const { live_session, now } = await board('carol@example.com');
+        expect(live_session).toMatchObject({ season_id: 41, episode: 2, adjust_secs: -15 });
+        expect(Date.parse(now)).not.toBeNaN();
+    });
+
+    it('leaves out a session idle for over three hours', async () => {
+        await session('user-alice', 1, 3, 181);
+        expect((await board('alice@example.com')).live_session).toBeNull();
+    });
+
+    it("tells nobody about anyone else's place", async () => {
+        await session('user-bob', 1, 3, 5);
+        for (const email of ['alice@example.com', 'stranger@example.com', undefined]) {
+            const { live_session, seasons } = await board(email);
+            expect(live_session).toBeNull();
+            expect(seasons.every((s) => s.my_last_episode === null)).toBe(true);
+        }
+    });
+
+    it('takes the highest episode posted in or timed', async () => {
+        await session('user-alice', 1, 3, 600);
+        await req('POST', '/api/seasons/1/episodes/5/posts', {
+            body: { body: 'called it' },
+            email: 'alice@example.com',
+        });
+        const { seasons } = await board('alice@example.com');
+        expect(seasons.map((s) => [s.id, s.my_last_episode])).toEqual([
+            [1, 5],
+            [41, null],
+        ]);
+    });
+});

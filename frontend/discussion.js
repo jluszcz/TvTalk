@@ -21,6 +21,7 @@ import { sessionOffsetSecs, MAX_OFFSET_ADJUST_SECS } from '../shared/session.js'
 import { PostList } from './post.js';
 import { prefersReducedMotion } from './board.js';
 import { Icon } from './icons.js';
+import { ConfirmButton } from './confirm-button.js';
 import { EditSeasonForm, MoveNotesDialog } from './manage.js';
 
 const html = htm.bind(h);
@@ -614,7 +615,10 @@ const SKIP_REASONS = [
 // The actions-row control for a skip. A menu rather than a toggle, because a
 // skip carries a required reason: there is no single-tap state to toggle into.
 //
-// "Not skipping" is its own item rather than a second tap on the active reason,
+// On screen it is "Won't watch", never "Skip": that word belongs to the timer's
+// ± panel, and "not watching" to the board's Now Watching pickers.
+//
+// Clearing it is its own item rather than a second tap on the active reason,
 // so changing your mind about *why* and changing your mind about *whether* are
 // never the same gesture — picking the reason already in effect just closes the
 // menu, spending no request. The scrim is what makes a tap anywhere off the
@@ -640,13 +644,17 @@ function SkipControl({ mine, open, onToggle, onChoose }) {
                 onClick=${onToggle}
             >
                 <${Icon} name="skipForward" />
-                <span>${mine ? `Skipped ${mine.reason}` : 'Skip'}</span>
+                <span>${mine ? `Won't watch ${mine.reason}` : "Won't watch"}</span>
             </button>
             ${
                 open &&
                 html`
                     <div class="skip-scrim" onClick=${onToggle}></div>
-                    <div class="skip-menu" role="group" aria-label="Skip this episode">
+                    <div
+                        class="skip-menu"
+                        role="group"
+                        aria-label="Why you won't watch this episode"
+                    >
                         ${SKIP_REASONS.map(
                             ([value, text]) =>
                                 html`<button
@@ -667,7 +675,7 @@ function SkipControl({ mine, open, onToggle, onChoose }) {
                                 class="skip-menu-item skip-menu-item-clear"
                                 onClick=${() => onChoose(null, null)}
                             >
-                                Not skipping
+                                I'll watch it
                             </button>`
                         }
                     </div>
@@ -697,6 +705,9 @@ function SkipControl({ mine, open, onToggle, onChoose }) {
 //   original retroactive nudge, unchanged. It moves every note on the
 //   episode, including ones already posted, which is exactly right once
 //   there's no "going forward" left to distinguish from "already posted."
+//
+// Restart and Stop both throw away how far in you are, which nothing can bring
+// back, so each asks first (ConfirmButton).
 //
 // Stop, beside Restart, is the deliberate way to reach "no session" without
 // waiting three hours for staleness — it's what makes Correct reachable on
@@ -861,8 +872,20 @@ function WatchTimer({ session, adjustSecs, serverSkewMs, onAction, onAdjust, onS
                   >
                       ${session.running_since ? '▶' : '⏸'} ${formatOffset(offset)}
                   </button>
-                  <button class="timer-btn" onClick=${() => onAction('start')}>Restart</button>
-                  <button class="timer-btn" onClick=${() => onAction('stop')}>Stop</button>
+                  <${ConfirmButton}
+                      class="timer-btn"
+                      label="Restart"
+                      question="Restart?"
+                      hint="Press again to restart the timer from zero."
+                      onConfirm=${() => onAction('start')}
+                  />
+                  <${ConfirmButton}
+                      class="timer-btn"
+                      label="Stop"
+                      question="Stop?"
+                      hint="Press again to stop the timer and lose its place."
+                      onConfirm=${() => onAction('stop')}
+                  />
               `;
 
     return html`

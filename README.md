@@ -49,15 +49,16 @@ watching at different paces don't spoil each other.
   are stamped with how far into the episode you were, so once a board is
   opened everyone's notes sort into one synced timeline by that offset
   instead of by when they happened to be typed. Click the running time to
-  pause, click it again to resume. Pausing or resuming fails
+  pause, click it again to resume. Restart and Stop lose your place, so each
+  asks for a second press. Pausing or resuming fails
   (409) if the timer was never started, or if it was but has gone three
   hours idle and is now considered stale — either way you start a new one.
   Notice your notes landed in the wrong spot on that timeline? The ± control
   next to the timer corrects it after the fact — one number per episode,
   shifting every note you've already posted there along with it, so you don't
   have to catch the drift in the moment.
-- **Say what you're skipping.** Mark an episode as one you're not going to
-  watch — a recap or a reunion — and everyone else sees it on the season page,
+- **Say what you won't watch.** Mark an episode as one you won't watch — a
+  recap or a reunion — and everyone else sees it on the season page,
   whether or not they've opened that board. It's a note about your intentions
   and nothing more: it doesn't open the board, doesn't count as watched, and
   doesn't show up in the what's-new feed.
@@ -70,7 +71,8 @@ watching at different paces don't spoil each other.
   Anyone who can see a note can put any emoji on it — four are one tap away in
   the note's menu and a ＋ opens a searchable picker for the rest, up to twelve
   different emoji per note. Reactions are per person rather than per column, so
-  both halves of a shared login count separately. You can rewrite or delete your own notes. An edit
+  both halves of a shared login count separately. You can rewrite or delete your own notes, and
+  deleting asks for a second press. An edit
   changes only the body and marks the note edited, leaving its position on the
   timeline alone; a delete detaches any reply to it rather than leaving a
   `[deleted]` tombstone, since deleting is an author's "unsay it" and a

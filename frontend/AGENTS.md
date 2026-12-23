@@ -90,6 +90,10 @@ only when working on these files. There is no DOM test suite: put any decision w
   keep it on the menu, not the last item.
 - Rows that show and hide a control must not move the controls around it: `.episode-actions` pins its height and
   wraps in reverse, and the timer's Reset leads its right-aligned row.
+- Anything that destroys what cannot be got back asks through `ConfirmButton`, never a native `confirm()`: the label
+  becomes a question in place, so nothing around it moves.
+- On screen, "Skip" means the watch timer and "Won't watch" means an episode status, which the code and API call
+  `skipping`.
 - The note meta line is two fixed-width gutters so every body lines up; nothing optional may join it (`· edited`
   trails the body instead).
 - `row-flash` animates `box-shadow`, not `background-color`, because the cells it crosses have different backgrounds.

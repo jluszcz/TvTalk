@@ -801,6 +801,30 @@ tr.flash td {
     flex: 1;
 }
 
+/* A ConfirmButton's two labels share one grid cell, so the button is as wide as
+   the longer of them whichever is showing. visibility rather than opacity, to
+   keep the hidden one out of the button's name too. */
+.confirm-labels {
+    display: inline-grid;
+}
+
+.confirm-labels > * {
+    grid-area: 1 / 1;
+}
+
+.confirm-labels > .off {
+    visibility: hidden;
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* The positioning context the ⋯ menu anchors to on a pointer device. On a
    phone the menu switches to position: fixed and ignores this — see the
    `max-width: 640px` block. Deliberately no z-index of its own: leaving it
@@ -1549,6 +1573,14 @@ tr.flash td {
 .timer-btn.subtle {
     border-color: transparent;
     color: var(--text-muted);
+}
+
+/* A button that is waiting for its second press. */
+.timer-btn.asking,
+.post-menu-item.asking {
+    border-color: var(--red-border);
+    background: var(--red-bg);
+    color: var(--red);
 }
 
 /* Rides .timer-btn for its roundrect, so the ± matches Restart above it and the
@@ -2365,13 +2397,13 @@ tr.flash td {
     /* .post-menu-item-delete:hover below overrides the generic row hover for
        the one item that should read as destructive; it comes later at equal
        specificity, so source order carries it. */
-    .post-menu-item:hover,
+    .post-menu-item:not(.asking):hover,
     .post-menu-close:hover {
         background: var(--surface-hover);
         color: var(--text);
     }
 
-    .post-menu-item-delete:hover {
+    .post-menu-item-delete:not(.asking):hover {
         color: var(--red);
     }
 
@@ -2390,7 +2422,7 @@ tr.flash td {
        open state is a class-plus-attribute selector of equal specificity
        declared earlier, so an unscoped hover would win on source order and
        flash an open toggle back to its closed fill. */
-    .timer-btn:not([aria-expanded='true']):hover {
+    .timer-btn:not([aria-expanded='true'], .asking):hover {
         background: var(--surface-hover);
     }
 

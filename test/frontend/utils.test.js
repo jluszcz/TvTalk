@@ -20,6 +20,7 @@ import {
     feedLine,
     shouldScrollToEpisode,
     skipLabel,
+    confirmsPress,
     filterByShow,
     collapseShows,
     nextSeasonNumber,
@@ -646,6 +647,17 @@ describe('shouldScrollToEpisode', () => {
     });
 });
 
+describe('confirmsPress', () => {
+    it('ignores the second half of a double tap', () => {
+        expect(confirmsPress(1000, 1150)).toBe(false);
+    });
+
+    it('accepts a deliberate second press, however long it takes', () => {
+        expect(confirmsPress(1000, 1400)).toBe(true);
+        expect(confirmsPress(1000, 600000)).toBe(true);
+    });
+});
+
 describe('skipLabel', () => {
     const alice = { user_id: 'user-alice', name: 'Alice', status: 'skipping' };
     const bob = { user_id: 'user-bob', name: 'Bob & Carol', status: 'skipping' };
@@ -659,7 +671,9 @@ describe('skipLabel', () => {
     });
 
     it('names the caller as You', () => {
-        expect(skipLabel([{ ...alice, reason: 'recap' }], 'user-alice')).toBe('Skipped recap: You');
+        expect(skipLabel([{ ...alice, reason: 'recap' }], 'user-alice')).toBe(
+            "Won't watch recap: You",
+        );
     });
 
     it('collapses to one reason when everyone agrees', () => {
@@ -671,7 +685,7 @@ describe('skipLabel', () => {
                 ],
                 'user-alice',
             ),
-        ).toBe('Skipped recap: You, Bob & Carol');
+        ).toBe("Won't watch recap: You, Bob & Carol");
     });
 
     // The rarer branch, and so the one most likely to rot unnoticed.
@@ -684,7 +698,7 @@ describe('skipLabel', () => {
                 ],
                 'user-alice',
             ),
-        ).toBe('Skipped: You (recap), Bob & Carol (reunion)');
+        ).toBe("Won't watch: You (recap), Bob & Carol (reunion)");
     });
 
     it('puts the caller first regardless of roster order', () => {
@@ -696,17 +710,19 @@ describe('skipLabel', () => {
                 ],
                 'user-alice',
             ),
-        ).toBe('Skipped recap: You, Bob & Carol');
+        ).toBe("Won't watch recap: You, Bob & Carol");
     });
 
     it('uses names when the caller is not skipping', () => {
         expect(skipLabel([{ ...bob, reason: 'reunion' }], 'user-alice')).toBe(
-            'Skipped reunion: Bob & Carol',
+            "Won't watch reunion: Bob & Carol",
         );
     });
 
     // A reader who is not on the roster has no id to match, and every name stands.
     it('handles a null caller id', () => {
-        expect(skipLabel([{ ...bob, reason: 'recap' }], null)).toBe('Skipped recap: Bob & Carol');
+        expect(skipLabel([{ ...bob, reason: 'recap' }], null)).toBe(
+            "Won't watch recap: Bob & Carol",
+        );
     });
 });

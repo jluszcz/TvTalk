@@ -31,7 +31,7 @@
     --blue: light-dark(#4a90e2, #5a9fe8);
     --blue-text: light-dark(#2a6fbd, #5a9fe8);
     --blue-fill: #2a6fbd;
-    --red: light-dark(#c0392b, #e05c4a);
+    --red: light-dark(#c0392b, #e46656);
     --red-bg: light-dark(#fdf0ef, #2a1515);
     --red-border: light-dark(#f5c6c2, #5a2525);
     --amber-bg: light-dark(#fdf6e3, #2a2515);
@@ -940,7 +940,7 @@ tr.flash td {
     justify-content: center;
     background: none;
     border: none;
-    color: var(--text-faint);
+    color: var(--text-muted);
     cursor: pointer;
     padding: 0 0.15rem;
     font-size: 0.9rem;
@@ -2289,7 +2289,7 @@ tr.flash td {
         background: none;
         border: none;
         border-radius: 0.35rem;
-        color: var(--text-faint);
+        color: var(--text-muted);
         cursor: pointer;
         font-size: 1rem;
         padding: 0;
@@ -2331,7 +2331,7 @@ tr.flash td {
         background: none;
         border: none;
         border-radius: 0.35rem;
-        color: var(--text-faint);
+        color: var(--text-muted);
         cursor: pointer;
     }
 
@@ -2409,17 +2409,48 @@ tr.flash td {
 
     /* The jump button reaches 44px through an invisible extender rather than by
        growing: a 44px disc would set the height of every chip in the strip, and
-       the chip is a label and a season name, not a control. The extender spills
-       ~2px past the chip's own edge, so the strip's gap goes up to keep two
-       neighbouring extenders from meeting in the gutter — gap covers the
-       stacked axis too, which matters because these chips wrap. */
+       the chip is a label and a season name, not a control. */
     .nw-jump::after {
         content: '';
         position: absolute;
         inset: -12px;
     }
 
+    /* The picker gets the same 44px in the same 20px of layout. A select has no
+       ::after to extend it, so it is really that tall, and the negative margins
+       give the height back. */
+    .nw-select {
+        height: 44px;
+        margin-block: -12px;
+    }
+
+    /* Its own outline would trace the spill, so the ring goes round the entry. */
+    .nw-select:focus {
+        outline: none;
+    }
+
+    .nw-entry:has(.nw-select:focus) {
+        outline: 1px solid var(--blue);
+        border-radius: 3px;
+    }
+
+    /* Both spill up to 7px past the chip's edge, so chips stacked any closer
+       than 14px could have targets that overlap. */
     .now-watching-items {
+        gap: 14px 12px;
+    }
+
+    /* Your own pickers stack inside the one chip when they do not fit on a
+       line, and 24px between 20px rows is what puts their targets edge to edge.
+       Sideways, the jump button's target spills up to 12px and is painted over
+       a picker, so any less than that on either side of one takes taps meant
+       for the picker. Only your chip: everyone else's has no picker, and the
+       space would push the board down. */
+    .nw-chip.mine {
+        gap: 24px 12px;
+    }
+
+    .nw-chip.mine .nw-entry {
         gap: 12px;
     }
 }
@@ -2470,7 +2501,7 @@ tr.flash td {
     }
 
     /* The ⋯ trigger and the reply chip's cancel, both of which only lift out of
-       --text-faint on hover. */
+       --text-muted on hover. */
     .post-action:hover {
         color: var(--text);
     }

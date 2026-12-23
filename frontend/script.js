@@ -4,7 +4,7 @@ import htm from 'htm';
 import { setWatched, clearsCurrentlyWatching } from './utils.js';
 import { api } from './api.js';
 import { useTheme, useRefreshGuard, useRefreshOnFocus, useRoute } from './hooks.js';
-import { withSlugs, resolveRoute, showPath, targetPath } from './routes.js';
+import { withSlugs, resolveRoute, showPath, targetPath, pageTitle } from './routes.js';
 import { Header, Board } from './board.js';
 import { SeasonView } from './discussion.js';
 
@@ -88,6 +88,11 @@ function App() {
         if (path && path !== window.location.pathname + window.location.hash) {
             window.history.replaceState(null, '', path);
         }
+    }, [target, shows, seasons]);
+
+    // Names what is open in the tab, the history menu and a shared link.
+    useEffect(() => {
+        document.title = pageTitle(target, shows, seasons);
     }, [target, shows, seasons]);
 
     // By id, which the effect above turns into the address.

@@ -39,7 +39,7 @@ export function Header({ theme, onToggleTheme, shows, showFeed }) {
     const title = dark ? 'Switch to light mode' : 'Switch to dark mode';
     return html`
         <header class="header">
-            <h1 class="title">No Spoilies!</h1>
+            <h1 class="title"><a href="/">No Spoilies!</a></h1>
             <div class="header-actions">
                 ${
                     // Only for someone on the roster: every feed route 403s for
@@ -393,8 +393,12 @@ export function Board({
                 ${
                     meId &&
                     !adding &&
-                    html`<button class="sort-btn add-season-btn" onClick=${() => setAdding(true)}>
-                        ＋ Add season
+                    html`<button
+                        class="sort-btn add-season-btn"
+                        aria-label="Add season"
+                        onClick=${() => setAdding(true)}
+                    >
+                        ＋ Add<span class="add-season-noun">${' season'}</span>
                     </button>`
                 }
             </div>

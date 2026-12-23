@@ -12,6 +12,8 @@
 // Cloudflare's own endpoints, and /index, which assets redirect to /.
 const RESERVED = new Set(['api', 'cdn-cgi', 'index']);
 
+const SITE_NAME = 'TV Talk';
+
 const slugKey = (slug) => slug.normalize('NFC').toLowerCase();
 
 function slugify(name) {
@@ -97,4 +99,19 @@ export function targetPath(target, shows, seasons) {
     if (target.seasonId == null) return showPath(show);
     const season = seasons.find((s) => s.id === target.seasonId);
     return season ? seasonPath(show, season.number, target.episode) : null;
+}
+
+// The document title for a resolved target: "Survivor Season 51 Episode 10 · TV
+// Talk", down to the level it reaches, or the bare site name for the whole board
+// and for a target that is null or that the board has lost.
+export function pageTitle(target, shows, seasons) {
+    const show = shows.find((s) => s.id === target?.showId);
+    if (!show) return SITE_NAME;
+    const parts = [show.name];
+    const season = seasons.find((s) => s.id === target.seasonId);
+    if (season) {
+        parts.push(`Season ${season.number}`);
+        if (target.episode != null) parts.push(`Episode ${target.episode}`);
+    }
+    return `${parts.join(' ')} · ${SITE_NAME}`;
 }

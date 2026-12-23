@@ -1,16 +1,22 @@
 import { h } from 'preact';
 import htm from 'htm';
 import {
+    ArrowUp,
     Bell,
     ChevronLeft,
+    EyeOff,
     Info,
     MessageCircle,
     MoreHorizontal,
     Moon,
     MoveRight,
+    Pause,
     Pencil,
+    Play,
     Reply,
+    RotateCcw,
     SkipForward,
+    Square,
     Sun,
     Trash2,
     X,
@@ -43,6 +49,12 @@ const ICONS = {
     info: Info,
     skipForward: SkipForward,
     move: MoveRight,
+    arrowUp: ArrowUp,
+    pause: Pause,
+    play: Play,
+    restart: RotateCcw,
+    stop: Square,
+    eyeOff: EyeOff,
 };
 
 // Painted with `currentColor` (Lucide's default) so a glyph inherits its

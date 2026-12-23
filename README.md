@@ -27,6 +27,9 @@ Built on Cloudflare Workers with a D1 SQLite database, behind Cloudflare Access.
 - Fully-watched seasons gray out and sink to the bottom
 - Per-episode discussion boards, write-only until you open them
 - Notes can be replied to and reacted to, and rewritten or deleted by whoever wrote them
+- On a phone or tablet, each episode is a full screen built for writing notes as
+  you watch: a large clock on top, the note box always in reach
+- Partners who share a column share its watch timer, live on both their phones
 - Light/dark theme toggle
 - Installs to a phone home screen as a standalone app, with its own icon
 - Zero-code authentication via Cloudflare Access

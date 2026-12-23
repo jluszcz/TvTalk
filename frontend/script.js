@@ -4,9 +4,11 @@ import htm from 'htm';
 import { setWatched, clearsCurrentlyWatching } from './utils.js';
 import { api } from './api.js';
 import { useTheme, useRefreshGuard, useRefreshOnFocus, useRoute } from './hooks.js';
-import { withSlugs, resolveRoute, showPath, targetPath, pageTitle } from './routes.js';
+import { withSlugs, resolveRoute, showPath, targetPath, parentPath, pageTitle } from './routes.js';
 import { Header, Board } from './board.js';
 import { SeasonView } from './discussion.js';
+import { useIsPhone } from './layout.js';
+import { PhoneSeason } from './phone/episode-screen.js';
 
 const html = htm.bind(h);
 
@@ -18,7 +20,8 @@ function App() {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const { theme, toggle: toggleTheme } = useTheme();
-    const { route, setRoute, navigate } = useRoute();
+    const { route, setRoute, navigate, goBack } = useRoute();
+    const isPhone = useIsPhone();
 
     // The shows as of the last applied board, for `chooseShow`: a caller that
     // awaited a refetch holds a callback from a render before it.
@@ -260,12 +263,15 @@ function App() {
 
     return html`
         <div class="container">
-            <${Header}
-                theme=${theme}
-                onToggleTheme=${toggleTheme}
-                shows=${shows}
-                showFeed=${Boolean(meId)}
-            />
+            ${
+                !(isPhone && target?.episode != null) &&
+                html`<${Header}
+                    theme=${theme}
+                    onToggleTheme=${toggleTheme}
+                    shows=${shows}
+                    showFeed=${Boolean(meId)}
+                />`
+            }
             <main class="app">
                 ${error && html`<div class="error">${error}</div>`}
                 ${loading && html`<div class="loading">Loading…</div>`}
@@ -303,6 +309,23 @@ function App() {
                 ${
                     !loading &&
                     routeSeasonId != null &&
+                    isPhone &&
+                    html`<${PhoneSeason}
+                        key=${routeSeasonId}
+                        seasonId=${routeSeasonId}
+                        seasonHref=${targetPath({ ...target, episode: null }, shows, seasons)}
+                        route=${route}
+                        episode=${target.episode}
+                        backHref=${showPath(shows.find((s) => s.id === boardShowIdRef.current))}
+                        onBack=${() => goBack(parentPath(target, shows, seasons))}
+                        navigate=${navigate}
+                        onEdited=${refreshBoard}
+                    />`
+                }
+                ${
+                    !loading &&
+                    routeSeasonId != null &&
+                    !isPhone &&
                     html`<${SeasonView}
                         key=${routeSeasonId}
                         seasonId=${routeSeasonId}

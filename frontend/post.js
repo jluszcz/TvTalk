@@ -450,7 +450,7 @@ function Post({
 }) {
     const { post } = entry;
     return html`
-        <li class=${'post' + accentClass(post)}>
+        <li id=${`post-${post.id}`} class=${'post' + accentClass(post)}>
             <span class="post-time" title=${postTimeTitle(entry)}>${postTimeText(entry)}</span>
             <span class="post-author">${post.mine ? 'You' : post.author_name}</span>
             <div class="post-content">

@@ -333,7 +333,7 @@ function EpisodeBoard({ ep, season, meId, serverSkewMs, open, onToggle, actions,
 // The two reasons the menu offers, paired with their display text. A list
 // rather than two hand-written buttons so adding a third is one line here and
 // nothing in the markup.
-const SKIP_REASONS = [
+export const SKIP_REASONS = [
     ['recap', 'Recap'],
     ['reunion', 'Reunion'],
 ];

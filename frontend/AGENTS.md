@@ -29,11 +29,31 @@ only when working on these files. There is no DOM test suite: put any decision w
 - **Reactions send an explicit `on` and offsets an absolute total**, computed from what the server last said, so a
   double tap or retry can't desync.
 
+- **The timer check (`useTimerSync`) has a second refresh guard.** On the season's own, starting a check would discard a
+  full refresh in flight. Mutations count on both, so a check under way when someone taps Skip cannot undo the tap. It
+  reads the timer alone, never notes, so nothing anyone wrote appears mid-show because of it.
+
+## Phone screens
+
+- `App` picks `phone/` or the desktop components with `useIsPhone`. Both draw from the same hooks (`useSeason`,
+  `useEpisode`, `useWatchTimer`, `useFeed`), which is where behaviour belongs; a rule written in one layout is a bug in
+  the other. What a phone screen decides goes in `phone/model.js`.
+- **Phone drafts live in a module-level store (`drafts.js`), not a component**, because a post can finish after its
+  screen has closed. Held in state, the text would be back in the box, already posted, when the person returned. The
+  submit guard lives there too, so returning mid-post cannot send it twice.
+- **iOS does not shrink the page for its keyboard**; `useKeyboard` sizes the episode screen to `visualViewport` instead.
+  Desktop Chrome's device emulation shows no keyboard, so only a real device tests it.
+- **No transform, and no animation fill mode, on anything that contains a sheet.** Sheets and the note menu are
+  `position: fixed` inside the screen, and a transformed ancestor becomes what they are fixed to. A stacking context on
+  the note list would likewise trap the note menu under the note box.
+- Controls beside the note box call `preventDefault` on `mousedown` and are never `disabled`: either way a tap would take
+  focus from the box, and the keyboard with it.
+
 ## Spoilers
 
 - **Expanding and revealing are separate handlers (`onToggle` vs `onReveal`) and must stay that way.** Arriving from
   a feed line expands a board but must never reveal it: Hide re-locks but cannot unsee. `reveal` in `use-season.js`
-  should have exactly one call site.
+  should have exactly one call site per layout, on the button that says Show.
 - Statuses and authors render on a locked board; the server sends them outside the gate on purpose.
 - `reply_to` may be `{ id, locked: true }`, which never carries a body. A 404 on posting a reply means the parent was
   deleted and will never come back, so `replyTargetGone` drops the chip instead of wedging the compose box.

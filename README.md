@@ -32,7 +32,7 @@ Built on Cloudflare Workers with a D1 SQLite database, behind Cloudflare Access.
 - Partners who share a column share its watch timer, live on both their phones
 - The phone layout opens on what you're watching: a running timer to go back to,
   and one tap to any episode of your current seasons, with Shows and Activity in
-  tabs along the bottom
+  tabs along the bottom. Pull down to refresh
 - Light/dark theme toggle
 - Installs to a phone home screen as a standalone app, with its own icon
 - Zero-code authentication via Cloudflare Access

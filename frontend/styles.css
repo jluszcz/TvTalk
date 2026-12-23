@@ -84,8 +84,6 @@ body {
 .container {
     max-width: 760px;
     margin: 0 auto;
-    /* viewport-fit=cover (index.html) lets the page run under the notch. */
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
     background: var(--surface);
     min-height: 100vh;
     min-height: 100dvh;
@@ -382,13 +380,6 @@ th .you {
     color: var(--text-muted);
 }
 
-/* Every header carries both its full name and an initials form; the phone
-   breakpoint swaps which one shows. Full names are the default because a wide
-   screen has room for them. */
-.user-name-short {
-    display: none;
-}
-
 .now-watching {
     display: flex;
     align-items: center;
@@ -530,7 +521,7 @@ tr:last-child td {
 
 /* A multi-season show folded into one row (ShowRow). The show name leads, with
    the season count under it, so the row reads as a way in rather than as one
-   more season. Stacked at every width, so the phone block needs no variant. */
+   more season. */
 .show-open {
     display: block;
     padding: 0;
@@ -586,8 +577,6 @@ tr.watched-all td.show-progress .check-hit {
     color: var(--text-muted);
 }
 
-/* The label is two spans so the phone layout can stack them (see the phone
-   block). On a wide screen they read as one line, colon and all. */
 .season-sub::before {
     content: ': ';
 }
@@ -617,8 +606,8 @@ tr.watched-all td.show-progress .check-hit {
     background: var(--text-subtle);
 }
 
-/* The tick is two borders of a rotated box, sized in percentages so it follows
-   the larger checkbox the phone layout sets. */
+/* The tick is two borders of a rotated box, sized in percentages of the
+   checkbox. */
 .check-cell input:disabled:checked::before {
     content: '';
     position: absolute;
@@ -659,8 +648,7 @@ tr.watched-all .post-badge {
 
    An opaque inset shadow fading to transparent, rather than an animated
    background-color: the cells underneath do not agree on what their background
-   is — td.check-cell.mine is tinted --surface-accent, and the phone layout's
-   pinned td.season-cell is opaque --surface — so animating the background would
+   is — td.check-cell.mine is tinted --surface-accent — so animating the background would
    fade each cell towards some other cell's colour and snap back at the end. A
    shadow composites over whatever is already there and leaves it exactly as it
    found it. Being an animation, it also outranks those background declarations
@@ -1141,15 +1129,6 @@ tr.flash td {
     background: transparent;
 }
 
-/* display: flex; flex-direction: column matches the .post-menu rule these
-   layout rules were copied from. Without it .feed-panel is a block box, so
-   the mobile block's align-self: flex-end on .feed-close (copied from
-   .post-menu-close, which relies on the flex column above it) is inert, and
-   a block-level width: auto flex box fills its containing block anyway,
-   forcing that rule's margin-left: auto to zero — the ✕ rendered centred in
-   a full-width strip instead of the corner. Column-stacked children read the
-   same as block-stacked ones at every width where this matters, so making
-   the base rule match its precedent costs the dropdown layout nothing. */
 .feed-panel {
     position: absolute;
     top: 100%;
@@ -1178,12 +1157,6 @@ tr.flash td {
         right: anchor(right);
         position-try-fallbacks: flip-block;
     }
-}
-
-/* Hidden on a pointer device, where clicking off the dropdown already
-   dismisses. The phone layout reveals it — see the mobile block. */
-.feed-close {
-    display: none;
 }
 
 .feed-list {
@@ -1661,10 +1634,6 @@ tr.flash td {
     display: flex;
     align-items: center;
     gap: 0.35rem;
-    /* Only bites once the row is wide enough to wrap (the phone block below),
-       where it keeps a wrapped-off line hard right with the rest rather than
-       stranded at the left. Unwrapped, the row is content-sized and
-       .timer-stack's flex-end has already placed it. */
     justify-content: flex-end;
 }
 
@@ -1721,8 +1690,7 @@ tr.flash td {
    must not do. Always rendered rather than conditionally mounted, so
    the hover rule further down can reveal it in pure CSS on a pointer device
    without JS ever knowing a hover happened. Hidden by default; .open
-   (tap/click, via infoOpen — the only path that exists on a phone, which has
-   no hover) is the one JS-driven way to show it. The fallback position
+   (click, via infoOpen) is the one JS-driven way to show it. The fallback position
    (before the @supports block below) is relative to .timer-adjust-panel,
    since this element isn't a DOM child of the button it's meant to sit under
    and so has no closer positioned ancestor to fall back to. */
@@ -1928,188 +1896,11 @@ tr.flash td {
     }
 }
 
-/* This block sits at the very end of the un-gated rules, after every base
-   component rule it might otherwise compete with. Three of its rules
-   originally lived earlier in the file (right after the board CSS) and lost
-   silently to same-specificity base rules that happen to be declared further
-   down (.post-time, .episode-head, .post-input) — equal specificity means
-   source order decides, and the block's old position was not reliably after
-   everything it needed to override. Living last removes that whole class of
-   bug instead of patching it selector by selector. */
+/* What the phone screens (phone.css) change about the parts they share with the
+   desktop: notes, their menu, the emoji picker, forms and the activity list.
+   Last of the un-gated rules, because a media query adds no specificity: at equal
+   specificity, source order decides. */
 @media (pointer: coarse), (max-width: 640px) {
-    .header {
-        padding: 14px 16px;
-    }
-
-    .title a {
-        min-height: 44px;
-    }
-
-    .app {
-        padding: 16px;
-    }
-
-    /* The board is what people come for, so everything above it is packed to
-       leave it as much of the first screen as it can: no card around the Now
-       Watching chips, which also buys them the width to share a line, and the
-       show filter on a full row so sorting and adding fit on the one below. */
-    .now-watching {
-        gap: 6px;
-        padding: 0;
-        margin-bottom: 12px;
-        border: 0;
-        background: none;
-    }
-
-    .show-filter {
-        flex: 1 0 100%;
-    }
-
-    .show-filter-select {
-        flex: 1;
-        height: 44px;
-        max-width: none;
-    }
-
-    .board-controls {
-        gap: 8px;
-    }
-
-    .board-controls .sort-btn {
-        padding-inline: 0.65rem;
-    }
-
-    .add-season-noun {
-        display: none;
-    }
-
-    td,
-    th {
-        padding: 12px 8px;
-    }
-
-    /* The season name stays put while the checkbox columns scroll under it —
-       otherwise you cannot see which season a checkbox belongs to while
-       tapping it. The cells need an opaque background for the same reason. */
-    th.season-head,
-    td.season-cell {
-        position: sticky;
-        left: 0;
-        z-index: 1;
-        background: var(--surface);
-        box-shadow: 1px 0 0 var(--border);
-    }
-
-    th.season-head {
-        background: var(--surface-subtle);
-        z-index: 2;
-    }
-
-    /* row-flash animates box-shadow, which is also what draws this column's
-       divider — so the pinned cell needs a variant that carries the divider
-       through the flash, or the column loses its edge for the flash's duration.
-       Only the name is overridden; duration and easing come from tr.flash td. */
-    tr.flash td.season-cell {
-        animation-name: row-flash-pinned;
-    }
-
-    @keyframes row-flash-pinned {
-        from {
-            box-shadow:
-                inset 0 0 0 100px var(--surface-accent),
-                1px 0 0 var(--border);
-        }
-        to {
-            box-shadow:
-                inset 0 0 0 100px transparent,
-                1px 0 0 var(--border);
-        }
-    }
-
-    /* Number over subtitle, so a long subtitle cannot widen the pinned column. */
-    .season-num,
-    .season-sub {
-        display: block;
-    }
-
-    /* The season label is the row's primary content, so it sets its own sizes
-       rather than inheriting the table's 0.9rem — at that size the subtitle
-       landed near 12px, the smallest text on the board. Abbreviating the
-       shared-column headers freed the width to pay for this. */
-    /* The badge sits at the right edge of the pinned column rather than taking
-       a line of its own under the label. The flex container is the wrapper,
-       not the cell — td.season-cell carries `position: sticky` and the column
-       sizing, and changing its display would put both at risk. */
-    .season-cell-row {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-    }
-
-    /* Without this the label cannot shrink below its content width, so a long
-       subtitle would push the badge out of the cell instead of wrapping. */
-    .season-cell-row a {
-        min-width: 0;
-    }
-
-    .post-badge {
-        margin-left: auto;
-    }
-
-    .season-num {
-        font-size: 1rem;
-    }
-
-    .season-sub {
-        font-size: 0.875rem;
-        color: var(--text-subtle);
-    }
-
-    .season-sub::before {
-        content: none;
-    }
-
-    /* A shared column's name is two names joined by "&". Left unwrapped it
-       forces an ~85px column and squeezes the season name to a few characters
-       per line, which is what made the board unreadable at 390px. Wrapping,
-       combined with the existing `width: 1%` on th.check-head, is what
-       collapses each column to its longest word — no max-width needed, and
-       one would only risk clipping a longer name without breaking it. */
-    th.check-head {
-        white-space: normal;
-    }
-
-    /* The column is already tinted, and each checkbox's aria-label still names
-       its owner, so hiding the suffix here costs width and nothing else. */
-    th.check-head .you {
-        display: none;
-    }
-
-    /* Show initials instead of full names. A shared column is the only kind
-       that wraps — the column sizes to its longest word, so "Bob & Carol"
-       takes two or three lines at every phone width while a single name always
-       takes one — and `abbreviateName` collapses exactly those. `nowrap` is
-       required: without it the column would size to the widest single
-       character and break "B & C" across three lines. */
-    th.check-head .user-name-full {
-        display: none;
-    }
-
-    th.check-head .user-name-short {
-        display: inline;
-        white-space: nowrap;
-    }
-
-    .check-hit {
-        min-height: 44px;
-        padding: 8px;
-    }
-
-    .check-cell input {
-        width: 24px;
-        height: 24px;
-    }
-
     /* Offset, author and delete stay on a meta line; the body takes the full
        width beneath it. Without the `order`, the body's 100% basis would push
        the delete button — which follows it in the DOM — onto a third line. */
@@ -2130,43 +1921,7 @@ tr.flash td {
         order: 1;
     }
 
-    /* .timer holds a chip and up to three buttons, and .timer-adjust up to six
-       controls at a 44px touch target — both wrap at phone widths, so this is
-       load-bearing rather than the defensive rule it started as. */
-    .episode-head,
-    .season-view-head,
-    .timer,
-    .timer-adjust,
-    .sort-controls {
-        flex-wrap: wrap;
-    }
-
-    .episode-head {
-        min-height: 44px;
-        align-items: center;
-    }
-
-    /* min-width alongside the group below's min-height: a one-character label
-       would otherwise leave this the one control in the row too narrow to hit
-       reliably, however tall it got. */
-    .timer-adjust-toggle,
-    .timer-info-toggle {
-        min-width: 44px;
-    }
-
-    /* max-width against the viewport rather than 100% of .timer-adjust-panel:
-       that container is shrink-to-fit in this flex-column layout and can be
-       narrower than the card, which would otherwise cramp the tooltip's text
-       into a column a few characters wide. */
-    .timer-info-text {
-        max-width: calc(100vw - 2rem);
-    }
-
-    .reveal-btn,
-    .post-submit,
-    .skip-btn,
-    .timer-chip,
-    .timer-btn {
+    .post-submit {
         min-height: 44px;
     }
 
@@ -2183,12 +1938,6 @@ tr.flash td {
         min-height: 44px;
         padding: 0.5rem 0.9rem;
         font-size: 0.85rem;
-    }
-
-    .theme-btn {
-        min-width: 44px;
-        min-height: 44px;
-        justify-content: center;
     }
 
     /* The ⋯ trigger gets a full touch target. A stray tap on it while scrolling
@@ -2298,46 +2047,6 @@ tr.flash td {
         padding: 0;
     }
 
-    /* The same element as a bottom sheet. position: fixed escapes .feed-wrap
-       because nothing between it and the root is transformed — the same escape
-       .post-menu relies on. */
-    .feed-panel {
-        position: fixed;
-        inset: auto 0 0 0;
-        /* Content-sized against the bottom edge, so it cannot overflow and has
-           nothing to flip. */
-        position-try-fallbacks: none;
-        width: auto;
-        max-height: 75vh;
-        padding: 0.6rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
-        border-width: 1px 0 0;
-        border-radius: 0.9rem 0.9rem 0 0;
-        box-shadow: 0 -4px 16px var(--shadow);
-    }
-
-    .feed-scrim {
-        background: light-dark(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.6));
-    }
-
-    /* Top-right, which is the furthest point in the sheet from the bottom edge
-       iOS Safari's collapsed toolbar owns — a tap along that strip expands the
-       toolbar rather than reaching the page. Same reasoning, and same negative
-       margins, as .post-menu-close. */
-    .feed-close {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        align-self: flex-end;
-        margin: -0.4rem -0.5rem 0 auto;
-        min-width: 44px;
-        min-height: 44px;
-        background: none;
-        border: none;
-        border-radius: 0.35rem;
-        color: var(--text-muted);
-        cursor: pointer;
-    }
-
     .feed-item {
         padding: 0.7rem 0.6rem;
     }
@@ -2351,22 +2060,9 @@ tr.flash td {
     }
 
     /* Safari zooms the page in when a control under 16px takes focus, and does
-       not zoom back out afterwards. 16px is the threshold, not a preference.
-       The base rule's fixed max-width: 220px (not overridden here) already
-       keeps the chip inside a 320px viewport — measured directly, since a
-       percentage max-width on a <select> inside a shrink-to-fit flex parent
-       is circular (the parent's width depends on the select's own intrinsic
-       content width) and browsers resolve that by ignoring the percentage,
-       letting the select render at its full, unconstrained option-text
-       width instead of clipping it. No specificity trick is needed for
-       .post-input here (compare the .sort-btn-style workaround this task
-       used before relocating the block): this block now sits after every
-       base rule in the file, so plain, equal-specificity selectors win on
-       source order alone. */
+       not zoom back out afterwards. 16px is the threshold, not a preference. */
     .post-input,
     .post-input-wrap::after,
-    .nw-select,
-    .show-filter-select,
     .manage-field input,
     .manage-field select,
     .emoji-search {
@@ -2385,8 +2081,7 @@ tr.flash td {
 
 /* A sheet on a tablet is as wide as the page and centred, not the full screen. */
 @media (pointer: coarse) and (min-width: 760px) {
-    .post-menu,
-    .feed-panel {
+    .post-menu {
         max-width: 760px;
         margin-inline: auto;
     }
@@ -2397,7 +2092,6 @@ tr.flash td {
    specificity), though nothing in that block sets these properties today. */
 @media (pointer: coarse) {
     .post-menu-item,
-    .skip-menu-item,
     .emoji-btn,
     .emoji-back {
         min-height: 44px;
@@ -2409,73 +2103,12 @@ tr.flash td {
         min-width: 44px;
     }
 
-    /* The full picker's tracks have to carry the same 44px floor the mobile
+    /* The full picker's tracks have to carry the same 44px floor the phone
        block puts on .emoji-btn's min-width, or auto-fill sizes the columns from
        the base rule's 2rem and every button overflows its own track. The two
        numbers are one decision; keep them together. */
     .emoji-grid {
         grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-    }
-
-    /* The jump button reaches 44px through an invisible extender rather than by
-       growing: a 44px disc would set the height of every chip in the strip, and
-       the chip is a label and a season name, not a control. The insets count
-       from inside the disc's 1px border. */
-    .nw-jump::after {
-        content: '';
-        position: absolute;
-        inset: -13px;
-    }
-
-    /* The picker gets the same 44px in the same 20px of layout. A select has no
-       ::after to extend it, so it is really that tall, and the negative margins
-       give the height back. */
-    .nw-select {
-        height: 44px;
-        margin-block: -12px;
-    }
-
-    /* Its own outline would trace the spill, so the ring goes round the entry. */
-    .nw-select:focus {
-        outline: none;
-    }
-
-    .nw-entry:has(.nw-select:focus) {
-        outline: 1px solid var(--blue);
-        border-radius: 3px;
-    }
-
-    /* Both spill up to 7px past the chip's edge, so chips stacked any closer
-       than 14px could have targets that overlap. */
-    .now-watching-items {
-        gap: 14px 12px;
-    }
-
-    /* Your own pickers stack inside the one chip when they do not fit on a
-       line, and 24px between 20px rows is what puts their targets edge to edge.
-       Sideways, the jump button's target spills up to 12px and is painted over
-       a picker, so any less than that on either side of one takes taps meant
-       for the picker. Only your chip: everyone else's has no picker, and the
-       space would push the board down. */
-    .nw-chip.mine {
-        gap: 24px 12px;
-    }
-
-    .nw-chip.mine .nw-entry {
-        gap: 12px;
-    }
-
-    /* Someone else's seasons wrap onto lines 6px apart, so between two of them
-       each target stops 3px past its disc, halfway, and a tap goes to the nearer
-       one. CSS cannot tell whether they did wrap, so two on one line are
-       trimmed as well. Shorter than 44px, but spacing the lines out would push
-       the board down. */
-    .nw-chip:not(.mine) .nw-entry + .nw-entry .nw-jump::after {
-        top: -4px;
-    }
-
-    .nw-chip:not(.mine) .nw-entry:has(+ .nw-entry) .nw-jump::after {
-        bottom: -4px;
     }
 }
 

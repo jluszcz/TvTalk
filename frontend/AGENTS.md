@@ -28,7 +28,6 @@ only when working on these files. There is no DOM test suite: put any decision w
   items seen before they were shown.
 - **Reactions send an explicit `on` and offsets an absolute total**, computed from what the server last said, so a
   double tap or retry can't desync.
-
 - **The timer check (`useTimerSync`) has a second refresh guard.** On the season's own, starting a check would discard a
   full refresh in flight. Mutations count on both, so a check under way when someone taps Skip cannot undo the tap. It
   reads the timer alone, never notes, so nothing anyone wrote appears mid-show because of it.
@@ -49,8 +48,12 @@ only when working on these files. There is no DOM test suite: put any decision w
 - Screens slide only for a tapped link or the app's own back arrow (`slideFor`). An iOS edge swipe has already moved the
   page by the time `popstate` fires, and sliding again would play it twice.
 - **An Activity opening marks read only a response fetched since it opened** (`feed-opening.js`). Opening the tab, and
-  returning to the app with it showing, are both openings; stamping the list already in hand would clear notes nobody
+  returning to the app with it showing and pulling to refresh are each an opening; stamping the list already in hand would clear notes nobody
   was shown.
+- Pulling to refresh opens a gap above the list instead of moving the list, for the same reason. The episode screen does
+  not take the gesture: a pull there is someone scrolling back through notes.
+- Marking a season seen waits for the board's write and then refetches the season, because it unlocks every episode and
+  only the server's answer carries the notes.
 - Controls beside the note box call `preventDefault` on `mousedown` and are never `disabled`: either way a tap would take
   focus from the box, and the keyboard with it.
 
@@ -65,8 +68,8 @@ only when working on these files. There is no DOM test suite: put any decision w
 
 ## State ownership
 
-- `replyTo`, `editingId` and `menuFor` live in `useEpisode` and the draft it is given: episode-scoped, one at a time per board, and never
-  following you to another episode. Clear them with functional updates keyed on the id, so a late response can't
+- `replyTo`, `editingId` and `menuFor` live in `useEpisode` and the draft it is given: episode-scoped, one at a time per
+  board, and never following you to another episode. Clear them with functional updates keyed on the id, so a late response can't
   close a chip or editor raised on a different note.
 - `SeasonView` renders errors as a banner **above** the view. Never early-return on `error`: it would unmount the open
   episode and unposted text on a transient failure.
@@ -109,13 +112,13 @@ only when working on these files. There is no DOM test suite: put any decision w
 ## CSS and layout
 
 - Theming is `light-dark()` only. **No component reads the theme to draw an icon** — if dark mode needs more presence,
-  move the colour, not the shape. `Header` picking sun vs moon is the one exception.
+  move the colour, not the shape. The light/dark switch picking sun or moon is the one exception.
 - `icons.js` is the only icon system. A button hosting a `.bi` needs its own `font-size`, because `.bi` sizes in `em`
   and buttons don't inherit the page font.
 - The phone layout applies to a finger at any size (`pointer: coarse`) or a window of 640px or less. The query is written
-  out in both `layout.js` and `styles.css`. Keep the block that uses it after every base rule it overrides: media queries
-  add no specificity.
-  Every `:hover` sits behind `@media (hover: hover)`.
+  out in both `layout.js` and `styles.css`. The block that uses it in `styles.css` covers only what both layouts draw
+  (notes, their menu, forms, the activity list); keep it after every base rule it overrides, since media queries add no
+  specificity. Everything only a phone draws is in `phone.css`. Every `:hover` sits behind `@media (hover: hover)`.
 - Nothing on the bottom edge of a phone sheet should be tappable: while iOS Safari's toolbar is collapsed, that strip
   belongs to Safari. That is why sheet close buttons sit top-right and `.post-menu` keeps its bottom padding —
   keep it on the menu, not the last item.

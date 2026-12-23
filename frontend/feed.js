@@ -41,12 +41,12 @@ export function FeedList({ events, shows, nowMs, onChoose }) {
     `;
 }
 
-// The panel: the scrim, the list, and the phone layout's close button. Split
+// The panel: the scrim and the list. Split
 // out of FeedBell so its Escape listener and its scrim are subscribed only
 // while it is open — the same split PostMenu/PostMenuPanel draws, for the same
 // reason.
 //
-// `onDismiss` (Escape, the scrim, the close button) hands focus back to the
+// `onDismiss` (Escape, the scrim) hands focus back to the
 // bell; `onClose` (choosing a feed line) does not, matching PostMenu's items —
 // a feed line navigates away, so there is nowhere for focus to usefully return
 // to.
@@ -86,15 +86,8 @@ function FeedPanel({ data, shows, error, onClose, onDismiss }) {
         if (snapshot == null && data != null) setSnapshot(data);
     }, [snapshot, data]);
 
-    // Focus the first real item, not the first button: .feed-close leads in
-    // DOM order (it's the sheet's top-right corner), so a selector list that
-    // included it would win here the same way PostMenuPanel's focus effect
-    // documents avoiding for '.post-menu-close'. It's also display: none on a
-    // pointer device, where a selector that could only match it would be a
-    // silent no-op and leave a keyboard user's focus in the document instead
-    // of the panel. Falls back to the panel itself — given a tabIndex below
-    // for exactly this — when there is nothing to focus yet: still loading,
-    // empty, or errored.
+    // Focus the first line, or the panel itself when there is none yet: still
+    // loading, empty, or errored.
     useEffect(() => {
         const first = panelRef.current?.querySelector('.feed-item');
         (first ?? panelRef.current)?.focus();
@@ -123,9 +116,6 @@ function FeedPanel({ data, shows, error, onClose, onDismiss }) {
             aria-label="Recent activity"
             tabindex="-1"
         >
-            <button class="feed-close" onClick=${onDismiss} aria-label="Close">
-                <${Icon} name="x" />
-            </button>
             ${
                 error
                     ? html`<p class="feed-empty">Couldn't load activity.</p>`
@@ -151,7 +141,7 @@ export function FeedBell({ shows }) {
     const triggerRef = useRef(null);
 
     const close = useCallback(() => setOpen(false), []);
-    // Escape, the scrim, and the close button leave you where you started, so
+    // Escape and the scrim leave you where you started, so
     // they hand focus back to the trigger — matching PostMenu's `dismiss`.
     // Choosing a feed line does not: it navigates away, so `close` (not this)
     // is what that path uses.

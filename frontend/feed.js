@@ -77,6 +77,15 @@ function FeedPanel({ data, shows, error, onClose, onDismiss }) {
         (first ?? panelRef.current)?.focus();
     }, []);
 
+    // Re-renders once a minute, the finest step an age is shown in, so the ages
+    // below move on while the panel is open.
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        const id = setInterval(() => setTick((t) => t + 1), 60_000);
+        return () => clearInterval(id);
+    }, []);
+    void tick;
+
     const events = snapshot?.events ?? [];
     // The server's time now rather than when it answered: the panel can open long
     // after the response it shows arrived.

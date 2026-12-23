@@ -20,18 +20,23 @@
     --surface-accent: light-dark(#f0f7ff, #1a2535);
     --text: light-dark(#1a1a1a, #e8e8e8);
     --text-subtle: light-dark(#666, #999);
-    --text-muted: light-dark(#888, #7a7a7a);
+    --text-muted: light-dark(#6e6e6e, #8e8e8e);
     --text-faint: light-dark(#bbb, #5a5a5a);
     --border: light-dark(#e8e8e8, #333);
     --border-subtle: light-dark(#f0f0f0, #2a2a2a);
     --shadow: light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.4));
+    /* --blue is for borders, stripes and glyphs. Words need more contrast than
+       it has: --blue-text is the accent as text on any surface, and --blue-fill
+       is the background that white text sits on. */
     --blue: light-dark(#4a90e2, #5a9fe8);
+    --blue-text: light-dark(#2a6fbd, #5a9fe8);
+    --blue-fill: #2a6fbd;
     --red: light-dark(#c0392b, #e05c4a);
     --red-bg: light-dark(#fdf0ef, #2a1515);
     --red-border: light-dark(#f5c6c2, #5a2525);
     --amber-bg: light-dark(#fdf6e3, #2a2515);
     --amber-border: light-dark(#f0e2b8, #4a4025);
-    --amber-text: light-dark(#8a6d3b, #c9a96a);
+    --amber-text: light-dark(#896c3a, #c9a96a);
     /* Author stripes on discussion notes. Each pair is a darker light-mode
        value and a lighter dark-mode one so the stripe stays visible against
        --surface either way. They are decoration, not text, so they only need
@@ -143,7 +148,7 @@ body {
 
 .empty-state {
     text-align: center;
-    color: var(--text-faint);
+    color: var(--text-muted);
     padding: 40px 16px;
 }
 
@@ -200,8 +205,8 @@ body {
 }
 
 .sort-btn.active {
-    background: var(--blue);
-    border-color: var(--blue);
+    background: var(--blue-fill);
+    border-color: var(--blue-fill);
     color: #fff;
 }
 
@@ -472,7 +477,7 @@ th .you {
     font-weight: 500;
     border: 0;
     background: transparent;
-    color: var(--blue);
+    color: var(--blue-text);
     cursor: pointer;
     max-width: 220px;
 }
@@ -583,9 +588,36 @@ tr.watched-all td.show-progress .check-hit {
     accent-color: var(--blue);
 }
 
+/* Someone else's checkbox. Browsers draw a disabled checkbox so pale that a
+   ticked one barely differs from an empty one, and what the others have watched
+   is what the board is for, so these are drawn here: a solid neutral box or a
+   faint outline. Flat and never blue, which is what marks your own column as the
+   one you can change. */
 .check-cell input:disabled {
+    appearance: none;
+    position: relative;
+    border: 1px solid var(--text-faint);
+    border-radius: 3px;
     cursor: not-allowed;
-    opacity: 0.55;
+}
+
+.check-cell input:disabled:checked {
+    border-color: var(--text-subtle);
+    background: var(--text-subtle);
+}
+
+/* The tick is two borders of a rotated box, sized in percentages so it follows
+   the larger checkbox the phone layout sets. */
+.check-cell input:disabled:checked::before {
+    content: '';
+    position: absolute;
+    top: 5%;
+    left: 31%;
+    width: 32%;
+    height: 62%;
+    border: solid var(--surface);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
 }
 
 /* Fully-watched seasons gray out and sink to the bottom (handled in JS sort). */
@@ -656,7 +688,7 @@ tr.flash td {
 }
 
 .wiki-link {
-    color: var(--blue);
+    color: var(--blue-text);
     text-decoration: none;
     font-size: 0.85rem;
     white-space: nowrap;
@@ -1063,7 +1095,7 @@ tr.flash td {
     font-weight: 600;
     text-align: center;
     color: #fff;
-    background: var(--blue);
+    background: var(--blue-fill);
     border-radius: 999px;
 }
 
@@ -1160,7 +1192,7 @@ tr.flash td {
 
 .feed-when {
     font-size: 0.75rem;
-    color: var(--text-faint);
+    color: var(--text-muted);
 }
 
 .feed-empty {
@@ -1168,7 +1200,7 @@ tr.flash td {
     padding: 1rem 0.6rem;
     text-align: center;
     font-size: 0.85rem;
-    color: var(--text-faint);
+    color: var(--text-muted);
 }
 
 /* Renders inside .post-body, trailing the note's last line. On the meta line
@@ -1178,7 +1210,7 @@ tr.flash td {
    `pre-wrap`, so a leading space in the markup would be preserved literally
    and would also give the marker somewhere to wrap away from the body. */
 .post-edited {
-    color: var(--text-faint);
+    color: var(--text-muted);
     font-size: 0.75rem;
     margin-left: 0.35rem;
 }
@@ -1217,7 +1249,7 @@ tr.flash td {
 
 .reaction-chip.mine {
     border-color: var(--blue);
-    color: var(--blue);
+    color: var(--blue-text);
 }
 
 /* The quick row at the top of the ⋯ menu: four emoji plus the ＋ that opens the
@@ -2344,7 +2376,7 @@ tr.flash td {
     }
 
     .season-cell a:hover {
-        color: var(--blue);
+        color: var(--blue-text);
         border-bottom-color: var(--blue);
     }
 
@@ -2353,7 +2385,7 @@ tr.flash td {
     }
 
     .show-open:hover {
-        color: var(--blue);
+        color: var(--blue-text);
     }
 
     /* The ⋯ trigger and the reply chip's cancel, both of which only lift out of

@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import htm from 'htm';
 import { api } from './api.js';
 import { useRefreshGuard, useRefreshOnFocus } from './hooks.js';
-import { relativeTime, feedLine } from './utils.js';
+import { relativeTime, feedLine, withServerSkew } from './utils.js';
 import { seasonPath } from './routes.js';
 import { Icon } from './icons.js';
 
@@ -78,13 +78,9 @@ function FeedPanel({ data, shows, error, onClose, onDismiss }) {
     }, []);
 
     const events = snapshot?.events ?? [];
-    // Skew, not the frozen fetch-time stamp itself: computed once against
-    // snapshot.now and then applied to a live Date.now(), the same split
-    // discussion.js's serverSkewMs draws, so an age keeps advancing for as
-    // long as the panel stays open instead of stopping the instant the
-    // response landed.
-    const serverSkewMs = snapshot ? Date.parse(snapshot.now) - Date.now() : 0;
-    const nowMs = Date.now() + serverSkewMs;
+    // The server's time now rather than when it answered: the panel can open long
+    // after the response it shows arrived.
+    const nowMs = Date.now() + (snapshot?.serverSkewMs ?? 0);
 
     return html`
         <div class="feed-scrim" onClick=${onDismiss}></div>
@@ -150,7 +146,10 @@ export function FeedBell({ shows }) {
     const [seen, setSeen] = useState(false);
     const triggerRef = useRef(null);
 
-    const fetchFeed = useCallback(() => api('/api/feed'), []);
+    const fetchFeed = useCallback(
+        async () => withServerSkew(await api('/api/feed'), Date.now()),
+        [],
+    );
     const applyFeed = useCallback((next) => {
         setData(next);
         setSeen(false);

@@ -44,3 +44,25 @@ export function hiddenNotesLabel(ep) {
     const names = ep.authors.filter((a) => !a.mine && !shown.has(a.name)).map((a) => a.name);
     return `${hidden} ${hidden === 1 ? 'note' : 'notes'} from ${names.join(', ')}`;
 }
+
+// Which screen a resolved address shows. Only a roster member has a Watch or an
+// Activity to look at, so for anyone else both are Shows.
+export function phoneScreen(target, onRoster) {
+    if (target.episode != null) return 'episode';
+    if (target.seasonId != null) return 'season';
+    if (target.showId != null) return 'show';
+    if (!onRoster) return 'shows';
+    return target.tab ?? 'watch';
+}
+
+export function activeTab(screen) {
+    return screen === 'watch' || screen === 'activity' ? screen : 'shows';
+}
+
+// Which way a screen slides in, or null for not at all. Never for the browser's
+// own Back: on iOS that is an edge swipe, which has already moved the page.
+export function slideFor(via, screen) {
+    if (via === 'back') return 'back';
+    const isTab = activeTab(screen) === screen;
+    return via === 'push' && !isTab ? 'in' : null;
+}

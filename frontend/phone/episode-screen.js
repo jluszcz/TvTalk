@@ -11,7 +11,7 @@ import { SeasonPage, SKIP_REASONS } from '../discussion.js';
 import { MoveNotesDialog } from '../manage.js';
 import { ConfirmButton } from '../confirm-button.js';
 import { Icon } from '../icons.js';
-import { ScreenHead } from './shell.js';
+import { Screen, ScreenHead } from './shell.js';
 import { Sheet } from './sheet.js';
 import { useKeyboard } from './use-keyboard.js';
 import { episodeMenuItems, findEpisode, hiddenNotesLabel, showsCorrection } from './model.js';
@@ -20,16 +20,7 @@ const html = htm.bind(h);
 
 // A season on a phone: its page, or one of its episodes full screen. Both draw
 // from one useSeason, so moving between them fetches nothing.
-export function PhoneSeason({
-    seasonId,
-    seasonHref,
-    route,
-    episode,
-    backHref,
-    onBack,
-    navigate,
-    onEdited,
-}) {
+export function PhoneSeason({ seasonId, seasonHref, route, episode, onBack, navigate, onEdited }) {
     const season = useSeason(seasonId, { onEdited });
     if (episode != null) {
         return html`<${EpisodeScreen}
@@ -39,13 +30,15 @@ export function PhoneSeason({
             onBack=${onBack}
         />`;
     }
-    return html`<${SeasonPage}
-        season=${season}
-        route=${route}
-        routeEpisode=${null}
-        backHref=${backHref}
-        onOpenEpisode=${(number) => navigate(`${seasonHref}/${number}`)}
-    />`;
+    return html`<${Screen} key="season" title="Season" onBack=${onBack}>
+        <${SeasonPage}
+            season=${season}
+            route=${route}
+            routeEpisode=${null}
+            backHref="/shows"
+            onOpenEpisode=${(number) => navigate(`${seasonHref}/${number}`)}
+        />
+    <//>`;
 }
 
 export function EpisodeScreen({ season, episode, seasonHref, onBack }) {
@@ -156,7 +149,12 @@ function OpenEpisode({ season, ep, onBack }) {
                 hidden &&
                 html`<div class="hidden-notes">
                     <span>🔒 ${hidden}</span>
-                    <button type="button" onClick=${() => actions.reveal(ep.episode)}>Show</button>
+                    ${
+                        meId &&
+                        html`<button type="button" onClick=${() => actions.reveal(ep.episode)}>
+                            Show
+                        </button>`
+                    }
                 </div>`
             }
             <div class="episode-list" ref=${listRef} onScroll=${onScroll}>

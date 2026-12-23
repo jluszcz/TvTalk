@@ -174,7 +174,7 @@ function ShowRow({ group, show, users, meId, fullyWatched, onOpen }) {
 // on for each show. Your own chip has a picker per show (from the seasons you
 // haven't watched); everyone else's is read-only. Each entry leads with a jump
 // button that scrolls that season into view.
-function NowWatching({ users, shows, seasons, meId, onSetCurrentlyWatching, onJump }) {
+export function NowWatching({ users, shows, seasons, meId, onSetCurrentlyWatching, onJump }) {
     const seasonsById = new Map(seasons.map((s) => [s.id, s]));
     return html`
         <div class="now-watching">

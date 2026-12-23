@@ -66,6 +66,87 @@ html:has(.phone) {
     white-space: nowrap;
 }
 
+/* The phone layout fills the screen and never scrolls as a page. */
+.phone-app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+}
+
+.phone-stage {
+    flex: 1;
+    min-height: 0;
+}
+
+.screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.screen > .screen-head {
+    border-bottom: 1px solid var(--border);
+}
+
+.screen > .error {
+    flex: none;
+    margin: 8px 16px 0;
+}
+
+.screen-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px max(16px, env(safe-area-inset-right), (100% - 728px) / 2) 24px
+        max(16px, env(safe-area-inset-left), (100% - 728px) / 2);
+}
+
+/* The bar runs to the edge of the screen, the links stay above the swipe area. */
+.tab-bar {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    max-width: 253px;
+    min-height: 50px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.tab.active {
+    color: var(--blue-text);
+}
+
+.tab-icon {
+    position: relative;
+    font-size: 1.35rem;
+}
+
+.tab-icon .feed-badge {
+    right: -0.75rem;
+}
+
+/* The screen's own bar has the way back. */
+.phone .back-link {
+    display: none;
+}
+
 /* ---- Sheets ---- */
 
 .sheet-scrim {

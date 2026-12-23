@@ -5,6 +5,9 @@ import {
     isKeyboardOpen,
     findEpisode,
     hiddenNotesLabel,
+    phoneScreen,
+    activeTab,
+    slideFor,
 } from '../../frontend/phone/model.js';
 
 describe('episodeMenuItems', () => {
@@ -78,4 +81,42 @@ describe('hiddenNotesLabel', () => {
         [{ readable: false, count: 1, authors: [bob], posts: [{ author_name: 'Bob' }] }, ''],
         [{ readable: true, count: 1, authors: [frank], posts: [{ author_name: 'Frank' }] }, ''],
     ])('%o', (ep, label) => expect(hiddenNotesLabel(ep)).toBe(label));
+});
+
+describe('phoneScreen', () => {
+    const at = (t) => ({ showId: null, seasonId: null, episode: null, ...t });
+    it.each([
+        [at({}), true, 'watch'],
+        [at({}), false, 'shows'],
+        [at({ tab: 'activity' }), true, 'activity'],
+        [at({ tab: 'activity' }), false, 'shows'],
+        [at({ tab: 'shows' }), true, 'shows'],
+        [at({ showId: 1 }), true, 'show'],
+        [at({ showId: 1, seasonId: 70 }), true, 'season'],
+        [at({ showId: 1, seasonId: 70, episode: 3 }), false, 'episode'],
+    ])('%o, on the roster %s: %s', (target, onRoster, screen) =>
+        expect(phoneScreen(target, onRoster)).toBe(screen),
+    );
+});
+
+describe('activeTab', () => {
+    it.each([
+        ['watch', 'watch'],
+        ['activity', 'activity'],
+        ['shows', 'shows'],
+        ['show', 'shows'],
+        ['season', 'shows'],
+    ])('%s lights %s', (screen, tab) => expect(activeTab(screen)).toBe(tab));
+});
+
+describe('slideFor', () => {
+    it.each([
+        ['push', 'season', 'in'],
+        ['push', 'episode', 'in'],
+        ['push', 'activity', null], // switching tabs
+        ['back', 'shows', 'back'],
+        ['back', 'season', 'back'],
+        ['pop', 'season', null], // an edge swipe, which iOS has already animated
+        [undefined, 'season', null], // the first screen
+    ])('%s to %s: %s', (via, screen, slide) => expect(slideFor(via, screen)).toBe(slide));
 });

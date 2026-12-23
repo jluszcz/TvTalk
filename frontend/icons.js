@@ -3,7 +3,6 @@ import htm from 'htm';
 import {
     ArrowUp,
     Bell,
-    Check,
     ChevronLeft,
     EyeOff,
     Info,
@@ -16,6 +15,7 @@ import {
     Pause,
     Pencil,
     Play,
+    Plus,
     Reply,
     RotateCcw,
     SkipForward,
@@ -58,7 +58,7 @@ const ICONS = {
     restart: RotateCcw,
     stop: Square,
     eyeOff: EyeOff,
-    check: Check,
+    plus: Plus,
     list: List,
     tv: Tv,
 };

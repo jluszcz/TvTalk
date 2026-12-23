@@ -2,6 +2,7 @@ import { h } from 'preact';
 import { useEffect, useRef, useCallback } from 'preact/hooks';
 import htm from 'htm';
 import { Icon } from '../icons.js';
+import { useKeyboard } from './use-keyboard.js';
 
 const html = htm.bind(h);
 
@@ -13,6 +14,8 @@ const html = htm.bind(h);
 // back to whatever opened the sheet; an item chosen decides that for itself.
 export function Sheet({ label, onClose, children }) {
     const ref = useRef(null);
+    // Keeps a form in a sheet above the keyboard.
+    useKeyboard(ref);
     const openerRef = useRef(null);
     if (openerRef.current === null) openerRef.current = document.activeElement;
 

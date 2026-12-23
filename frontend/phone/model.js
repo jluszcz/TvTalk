@@ -2,7 +2,13 @@
 // can be tested without a DOM.
 
 import { sessionOffsetSecs } from '../../shared/session.js';
-import { selectableSeasons } from '../utils.js';
+import {
+    collapseShows,
+    isFullyWatched,
+    selectableSeasons,
+    sortBySeenCount,
+    sortSeasons,
+} from '../utils.js';
 
 // What the episode screen's ⋯ sheet offers, in order. Restart and Stop need a
 // timer that is still live, matching the desktop controls.
@@ -93,5 +99,44 @@ export function watchContents({ me, shows, seasons, liveSession, nowMs }) {
         addable: shows.filter(
             (show) => !pickOf(show) && selectableSeasons(seasons, me.id, show.id).length > 0,
         ),
+    };
+}
+
+// The seasons in the order the Shows and show screens list them.
+export function inOrder(seasons, { sortMode, userCount, shows }) {
+    const sort = sortMode === 'seen' ? sortBySeenCount : sortSeasons;
+    return sort(seasons, userCount, shows);
+}
+
+const isWatching = (user, season) => user.currently_watching?.[season.show_id] === season.id;
+
+// The Shows screen: a section per show, listing its only season, or the ones
+// someone is watching now. A show can run to fifty seasons, which are one tap
+// away on its own screen.
+export function showsSections({ shows, seasons, users, sortMode }) {
+    const order = { sortMode, userCount: users.length, shows };
+    return inOrder(collapseShows(seasons), order).map((entry) => {
+        const all = entry.group ? entry.seasons : [entry];
+        const listed = entry.group
+            ? all.filter((season) => users.some((user) => isWatching(user, season)))
+            : all;
+        return {
+            show: shows.find((show) => show.id === entry.show_id),
+            seasons: inOrder(listed, order),
+            total: all.length,
+        };
+    });
+}
+
+// One season's line: who is on it now, and how many columns have seen it.
+export function seasonSummary(season, users, meId) {
+    const watching = users.filter((user) => isWatching(user, season));
+    const mine = watching.some((user) => user.id === meId);
+    const others = watching.filter((user) => user.id !== meId).map((user) => user.name);
+    return {
+        watching: mine ? ['You', ...others] : others,
+        seen: season.watched_by.length,
+        of: users.length,
+        complete: isFullyWatched(season, users.length),
     };
 }

@@ -1,13 +1,13 @@
 import { h } from 'preact';
-import { useRef, useLayoutEffect } from 'preact/hooks';
+import { useState, useRef, useLayoutEffect } from 'preact/hooks';
 import htm from 'htm';
-import { Board, prefersReducedMotion } from '../board.js';
+import { prefersReducedMotion } from '../board.js';
 import { useFeed } from '../use-feed.js';
 import { parentPath, targetPath } from '../routes.js';
-import { Icon } from '../icons.js';
 import { ActivityScreen } from './activity-screen.js';
 import { PhoneSeason } from './episode-screen.js';
 import { Screen, TabBar } from './shell.js';
+import { ShowsScreen } from './shows-screen.js';
 import { WatchScreen } from './watch-screen.js';
 import { activeTab, phoneScreen, slideFor } from './model.js';
 
@@ -52,24 +52,12 @@ export function PhoneApp({
     const onRoster = meId != null;
     const feed = useFeed({ enabled: onRoster });
     const screen = target && phoneScreen(target, onRoster);
+    // Here rather than on the screens, so the choice holds between them.
+    const [sortMode, setSortMode] = useState('season');
     const slideRef = useRef(null);
     useSlide(slideRef, route, screen);
 
     const back = () => goBack(parentPath(target, shows, seasons));
-    const themeItem = (close) => html`
-        <button
-            type="button"
-            class="sheet-item"
-            onClick=${() => {
-                close();
-                onToggleTheme();
-            }}
-        >
-            <${Icon} name=${theme === 'dark' ? 'sun' : 'moon'} />
-            ${theme === 'dark' ? 'Light mode' : 'Dark mode'}
-        </button>
-    `;
-
     const draw = () => {
         if (loading || (!target && !missing)) {
             return html`<${Screen} key="loading" title="TV Talk">
@@ -117,39 +105,22 @@ export function PhoneApp({
                 onSetCurrentlyWatching=${actions.setCurrentlyWatching}
             />`;
         }
-        const show = shows.find((s) => s.id === target.showId);
-        return html`<${Screen}
-            key=${show ? `show-${show.id}` : 'shows'}
-            title=${show?.name ?? 'Shows'}
-            onBack=${show && back}
-            menu=${themeItem}
+        return html`<${ShowsScreen}
+            key=${target.showId == null ? 'shows' : `show-${target.showId}`}
+            show=${shows.find((s) => s.id === target.showId) ?? null}
+            shows=${shows}
+            seasons=${seasons}
+            users=${users}
+            meId=${meId}
+            sortMode=${sortMode}
+            onSort=${setSortMode}
+            theme=${theme}
+            onToggleTheme=${onToggleTheme}
             error=${error}
-        >
-            ${
-                !onRoster &&
-                users.length > 0 &&
-                html`<div class="notice">
-                    You're not on the watch list — the board is read-only.
-                </div>`
-            }
-            ${
-                users.length === 0 && !error
-                    ? html`<div class="empty-state">
-                          No users yet. Add people to the board (see README).
-                      </div>`
-                    : html`<${Board}
-                          users=${users}
-                          shows=${shows}
-                          seasons=${seasons}
-                          meId=${meId}
-                          showId=${target.showId}
-                          onChooseShow=${actions.chooseShow}
-                          onToggle=${actions.toggle}
-                          onSetCurrentlyWatching=${actions.setCurrentlyWatching}
-                          onRefresh=${actions.refreshBoard}
-                      />`
-            }
-        <//>`;
+            onBack=${back}
+            onRefresh=${actions.refreshBoard}
+            onOpenShow=${actions.chooseShow}
+        />`;
     };
 
     return html`

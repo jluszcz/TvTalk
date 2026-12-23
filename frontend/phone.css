@@ -160,12 +160,12 @@ html:has(.phone) {
    belongs to Safari while its toolbar is collapsed. */
 .sheet {
     position: fixed;
-    inset: auto 0 0;
+    inset: auto 0 calc(100% - var(--vv-top, 0px) - var(--vv-height, 100%));
     z-index: 31;
     display: flex;
     flex-direction: column;
     max-width: 760px;
-    max-height: 85dvh;
+    max-height: calc(var(--vv-height, 100dvh) * 0.9);
     margin-inline: auto;
     padding: 0.4rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border);
@@ -710,4 +710,104 @@ html:has(.phone) {
 .watch-add:active,
 .card-action:active {
     opacity: 0.7;
+}
+
+/* ---- Lists: Shows, a show, a season ---- */
+
+.show-section {
+    margin-bottom: 20px;
+}
+
+.show-section-name {
+    margin: 0 0 8px 2px;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.lines {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.line + .line {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.line-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.line-sub,
+.line-side {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.line-watching {
+    color: var(--blue-text);
+    font-size: 0.85rem;
+}
+
+.line-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    font-variant-numeric: tabular-nums;
+}
+
+.line-notes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.line.complete .line-title,
+.line.complete .line-sub {
+    color: var(--text-muted);
+}
+
+.line.complete {
+    background: light-dark(#f7f7f7, #242424);
+}
+
+.line-all {
+    min-height: 48px;
+    color: var(--blue-text);
+}
+
+a.line:active {
+    background: var(--surface-hover);
+}
+
+/* The sheet is the form's frame and title. */
+.sheet .manage-form {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.sheet .manage-title {
+    display: none;
+}
+
+.sheet .manage-field input,
+.sheet .manage-field select {
+    min-height: 44px;
 }

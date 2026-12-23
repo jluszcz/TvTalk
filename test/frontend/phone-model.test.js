@@ -9,6 +9,8 @@ import {
     activeTab,
     slideFor,
     watchContents,
+    showsSections,
+    seasonSummary,
 } from '../../frontend/phone/model.js';
 
 describe('episodeMenuItems', () => {
@@ -164,5 +166,53 @@ describe('watchContents', () => {
         const idle = { id: 'a', currently_watching: {} };
         expect(contents({ me: idle }).addable).toEqual(shows);
         expect(contents({ me: idle, seasons: watched }).addable).toEqual([]);
+    });
+});
+
+describe('showsSections', () => {
+    const shows = [
+        { id: 1, name: 'Survivor' },
+        { id: 2, name: 'The Traitors' },
+        { id: 3, name: 'Alone' },
+    ];
+    const s = (id, show_id, number, watched_by = []) => ({ id, show_id, number, watched_by });
+    const seasons = [s(70, 1, 46), s(71, 1, 47), s(80, 2, 2, ['a', 'b']), s(90, 3, 1), s(91, 3, 2)];
+    const users = [
+        { id: 'a', name: 'Alice', currently_watching: { 1: 71 } },
+        { id: 'b', name: 'Bob & Carol', currently_watching: { 1: 71 } },
+    ];
+    const ids = (sections) =>
+        sections.map((x) => [x.show.name, x.seasons.map((y) => y.id), x.total]);
+
+    it('lists only what someone is watching, and finished shows last', () =>
+        expect(ids(showsSections({ shows, seasons, users, sortMode: 'season' }))).toEqual([
+            ['Alone', [], 2],
+            ['Survivor', [71], 2],
+            ['The Traitors', [80], 1],
+        ]));
+
+    it('summarises a season', () => {
+        expect(seasonSummary(seasons[1], users, 'b')).toEqual({
+            watching: ['You', 'Alice'],
+            seen: 0,
+            of: 2,
+            complete: false,
+        });
+        expect(seasonSummary(seasons[2], users, 'b').complete).toBe(true);
+    });
+
+    it('puts the show fewest have seen first when sorted by seen count', () => {
+        const some = [s(70, 1, 46, ['a']), s(71, 1, 47, ['a']), s(80, 2, 2)];
+        expect(
+            ids(showsSections({ shows, seasons: some, users, sortMode: 'seen' })).map(([n]) => n),
+        ).toEqual(['The Traitors', 'Survivor']);
+    });
+
+    it('lists the seasons being watched in order, and counts nobody as watching otherwise', () => {
+        const split = [{ ...users[0], currently_watching: { 1: 70 } }, users[1]];
+        expect(ids(showsSections({ shows, seasons, users: split, sortMode: 'season' }))[1]).toEqual(
+            ['Survivor', [70, 71], 2],
+        );
+        expect(seasonSummary(seasons[3], users, 'a').watching).toEqual([]);
     });
 });

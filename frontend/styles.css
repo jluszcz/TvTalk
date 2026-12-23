@@ -2409,11 +2409,12 @@ tr.flash td {
 
     /* The jump button reaches 44px through an invisible extender rather than by
        growing: a 44px disc would set the height of every chip in the strip, and
-       the chip is a label and a season name, not a control. */
+       the chip is a label and a season name, not a control. The insets count
+       from inside the disc's 1px border. */
     .nw-jump::after {
         content: '';
         position: absolute;
-        inset: -12px;
+        inset: -13px;
     }
 
     /* The picker gets the same 44px in the same 20px of layout. A select has no
@@ -2452,6 +2453,19 @@ tr.flash td {
 
     .nw-chip.mine .nw-entry {
         gap: 12px;
+    }
+
+    /* Someone else's seasons wrap onto lines 6px apart, so between two of them
+       each target stops 3px past its disc, halfway, and a tap goes to the nearer
+       one. CSS cannot tell whether they did wrap, so two on one line are
+       trimmed as well. Shorter than 44px, but spacing the lines out would push
+       the board down. */
+    .nw-chip:not(.mine) .nw-entry + .nw-entry .nw-jump::after {
+        top: -4px;
+    }
+
+    .nw-chip:not(.mine) .nw-entry:has(+ .nw-entry) .nw-jump::after {
+        bottom: -4px;
     }
 }
 

@@ -1,8 +1,7 @@
 import { h } from 'preact';
-import { useState, useEffect, useMemo, useCallback, useRef } from 'preact/hooks';
+import { useState, useEffect, useMemo, useRef } from 'preact/hooks';
 import htm from 'htm';
-import { api } from './api.js';
-import { useRefreshGuard, useRefreshOnFocus, useSubmitGuard } from './hooks.js';
+import { useSubmitGuard } from './hooks.js';
 import {
     seasonLabel,
     linkLabel,
@@ -16,9 +15,9 @@ import {
     replyTargetGone,
     shouldScrollToEpisode,
     skipLabel,
-    withServerSkew,
 } from './utils.js';
 import { sessionOffsetSecs, MAX_OFFSET_ADJUST_SECS } from '../shared/session.js';
+import { useSeason } from './use-season.js';
 import { PostList } from './post.js';
 import { prefersReducedMotion } from './board.js';
 import { Icon } from './icons.js';
@@ -27,10 +26,13 @@ import { EditSeasonForm, MoveNotesDialog } from './manage.js';
 
 const html = htm.bind(h);
 
-export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpisode, onEdited }) {
-    const [data, setData] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+export function SeasonView({ seasonId, onEdited, ...page }) {
+    const season = useSeason(seasonId, { onEdited });
+    return html`<${SeasonPage} season=${season} ...${page} />`;
+}
+
+export function SeasonPage({ season, route, routeEpisode, backHref, onOpenEpisode }) {
+    const { data, loading, error, actions, refreshAfterEdit, refreshAfterMove } = season;
     // Whether the edit-season form is showing in place of the Edit button.
     const [editing, setEditing] = useState(false);
 
@@ -83,190 +85,6 @@ export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpis
     }, [route, routeEpisode, data, loading]);
 
     const toggleEpisode = (episode) => onOpenEpisode(routeEpisode === episode ? null : episode);
-
-    // One request: the discussion response names each note's author itself, so
-    // there is no roster to fetch and merge here.
-    const fetchDiscussion = useCallback(
-        async () => withServerSkew(await api(`/api/seasons/${seasonId}/discussion`), Date.now()),
-        [seasonId],
-    );
-
-    const { refresh, beginMutation, endMutation } = useRefreshGuard(fetchDiscussion, setData);
-    useRefreshOnFocus(refresh, setError);
-
-    useEffect(() => {
-        setLoading(true);
-        refresh()
-            .catch((err) => setError(err.message))
-            .finally(() => setLoading(false));
-    }, [refresh]);
-
-    // Resolves true on success and false on failure so callers that need to know
-    // (PostForm keeps the user's typed text on failure rather than clearing a box
-    // it never actually posted) can gate on it; the other callers just ignore it.
-    const mutate = useCallback(
-        async (run, { suppressError, onFailure } = {}) => {
-            beginMutation();
-            try {
-                await run();
-                // Goes through the guard rather than fetching inline: called while
-                // the mutation is still in flight, this defers (mutationsInFlight
-                // > 0) and queues a refresh; endMutation() below then runs it once
-                // the last mutation settles. fetchDiscussion() returns the whole
-                // view, so there is nothing to preserve across a refresh.
-                await refresh();
-                setError(null);
-                return true;
-            } catch (err) {
-                // A caller may need to know *why* it failed, not only that it
-                // did: PostForm's reply chip is dropped on a 404, because the
-                // chip is the thing that will keep failing. Notification only —
-                // it runs before the banner decision and does not change it.
-                onFailure?.(err);
-                // Some failures are expected and already self-explanatory in the
-                // UI (a stale timer session 409s and the chip falls back to its
-                // expired state on refetch) — those skip the error banner but
-                // still refresh, best-effort, so the UI reflects the rejection.
-                if (suppressError?.(err)) {
-                    await refresh().catch(() => {});
-                } else {
-                    setError(err.message);
-                }
-                return false;
-            } finally {
-                endMutation();
-            }
-        },
-        [refresh, beginMutation, endMutation],
-    );
-
-    const reveal = (episode) =>
-        mutate(() =>
-            api(`/api/seasons/${seasonId}/episodes/${episode}/reveal`, { method: 'POST' }),
-        );
-
-    const hide = (episode) =>
-        mutate(() =>
-            api(`/api/seasons/${seasonId}/episodes/${episode}/reveal`, { method: 'DELETE' }),
-        );
-
-    // `onFailure` is how EpisodeBoard learns a reply's parent is gone; see
-    // submitPost there, and replyTargetGone in utils.js for why that matters.
-    const addPost = (episode, body, replyToId, onFailure) =>
-        mutate(
-            () =>
-                api(`/api/seasons/${seasonId}/episodes/${episode}/posts`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ body, reply_to_post_id: replyToId }),
-                }),
-            { onFailure },
-        );
-
-    const removePost = (postId) => mutate(() => api(`/api/posts/${postId}`, { method: 'DELETE' }));
-
-    const editPost = (postId, body) =>
-        mutate(() =>
-            api(`/api/posts/${postId}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ body }),
-            }),
-        );
-
-    const setReaction = (postId, emoji, on) =>
-        mutate(() =>
-            api(`/api/posts/${postId}/reactions`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ emoji, on }),
-            }),
-        );
-
-    // pause/resume 409 once the session has gone stale server-side (see
-    // shared/session.js) — that's not an app error, it's the expected outcome
-    // of waiting too long, so it's suppressed here rather than surfaced as a
-    // banner. The refetch that follows shows the session as gone and the chip
-    // falls back to its expired / "Start watching" state on its own.
-    const setTimer = (episode, action) =>
-        mutate(
-            () =>
-                api(`/api/seasons/${seasonId}/episodes/${episode}/timer`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action }),
-                }),
-            { suppressError: (err) => err.status === 409 },
-        );
-
-    // Absolute rather than a delta, matching the route: a retried or duplicated
-    // PUT then still lands on the same total instead of compounding. The
-    // accumulation that makes a run of taps add up lives entirely on
-    // WatchTimer's side, in a local total it seeds from adjust_secs — this
-    // call only ever carries what that total already is.
-    const setOffsetAdjust = (episode, adjustSecs) =>
-        mutate(() =>
-            api(`/api/seasons/${seasonId}/episodes/${episode}/offset`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ adjust_secs: adjustSecs }),
-            }),
-        );
-
-    // Skip sends its own delta rather than an absolute total the way
-    // setOffsetAdjust does: each tap is a distinct, intentional jump — the
-    // same as pause banking a running segment — not a display total to
-    // converge on, so there's no accumulation-on-retry hazard for an
-    // absolute value to guard against. See WatchTimer's applySkip for how a
-    // failed tap still reverts exactly, regardless of what order two
-    // overlapping taps' responses land in.
-    const setTimerSkip = (episode, deltaSecs) =>
-        mutate(
-            () =>
-                api(`/api/seasons/${seasonId}/episodes/${episode}/timer`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ action: 'skip', delta_secs: deltaSecs }),
-                }),
-            { suppressError: (err) => err.status === 409 },
-        );
-
-    // Absolute, matching the route: a retried PUT lands on the same state rather
-    // than toggling back out of it, and changing the reason is one request.
-    const setStatus = (episode, status, reason) =>
-        mutate(() =>
-            api(`/api/seasons/${seasonId}/episodes/${episode}/status`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ status, reason }),
-            }),
-        );
-
-    // The move has committed by the time this runs, so a plain refetch is
-    // enough: starting a fetch discards any older one still in flight, which
-    // may have read the notes where they were. Not bracketed in begin/endMutation
-    // like refreshAfterEdit below, which would defer this fetch and resolve
-    // before the view updates, closing the dialog over notes that have not moved
-    // yet. A failure here is a refetch failure, not a failed move, so it goes on
-    // the banner rather than in the dialog, which closes either way.
-    const refreshAfterMove = () => refresh().catch((err) => setError(err.message));
-
-    // Through the guard, like every other mutation here, so an in-flight focus
-    // refresh can't overwrite values EditSeasonForm just saved with a response
-    // fetched before the save. Shared by onSaved and onChanged below: onSaved
-    // also closes the form, onChanged doesn't, since a show-saved/season-failed
-    // result needs the header updated without losing the form's typed values.
-    const refreshAfterEdit = async () => {
-        beginMutation();
-        try {
-            await refresh();
-        } finally {
-            endMutation();
-        }
-        // The board too, whose copy of the names is what the address is made of.
-        // Not awaited: it has its own guard, and must not hold the form open.
-        onEdited();
-    };
 
     if (loading) return html`<div class="loading">Loading…</div>`;
     // Only a failure with nothing to show yet (the initial load) gets the view to
@@ -331,16 +149,16 @@ export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpis
                             serverSkewMs=${data.serverSkewMs}
                             open=${routeEpisode === ep.episode}
                             onToggle=${() => toggleEpisode(ep.episode)}
-                            onReveal=${reveal}
-                            onHide=${hide}
-                            onPost=${addPost}
-                            onDelete=${removePost}
-                            onEdit=${editPost}
-                            onReact=${setReaction}
-                            onTimer=${setTimer}
-                            onOffsetAdjust=${setOffsetAdjust}
-                            onSkip=${setTimerSkip}
-                            onStatus=${setStatus}
+                            onReveal=${actions.reveal}
+                            onHide=${actions.hide}
+                            onPost=${actions.addPost}
+                            onDelete=${actions.removePost}
+                            onEdit=${actions.editPost}
+                            onReact=${actions.setReaction}
+                            onTimer=${actions.setTimer}
+                            onOffsetAdjust=${actions.setOffsetAdjust}
+                            onSkip=${actions.setTimerSkip}
+                            onStatus=${actions.setStatus}
                             onMoved=${refreshAfterMove}
                         />`,
                 )}
@@ -423,8 +241,10 @@ function EpisodeBoard({
         // different note while this was in flight, and neither a late success
         // nor a dead parent should close over it.
         const clearChip = () => setReplyTo((cur) => (cur?.id === replyToId ? null : cur));
-        const posted = await onPost(ep.episode, body, replyToId, (err) => {
-            if (replyTargetGone(replyToId, err)) clearChip();
+        const posted = await onPost(ep.episode, body, replyToId, {
+            onFailure: (err) => {
+                if (replyTargetGone(replyToId, err)) clearChip();
+            },
         });
         if (posted) clearChip();
         return posted;
@@ -724,7 +544,7 @@ function WatchTimer({ session, adjustSecs, serverSkewMs, onAction, onAdjust, onS
 
     // The running total taps accumulate against, seeded from the server's
     // adjust_secs and reconciled below. Not read straight off the adjustSecs
-    // prop: mutate() (SeasonView) awaits the PUT and then a refetch that
+    // prop: mutate() (use-season.js) awaits the PUT and then a refetch that
     // useRefreshGuard defers until every in-flight mutation settles
     // (refresh-guard.js), so the prop can lag a tap by two full round trips.
     // A second tap inside that window would read the same not-yet-updated
@@ -804,8 +624,8 @@ function WatchTimer({ session, adjustSecs, serverSkewMs, onAction, onAdjust, onS
     // Applies a new total optimistically, then settles it once the request
     // that carries it comes back — but only if this is still the newest
     // nudge in flight; see nudgeSeqRef above. `onAdjust` resolves `mutate`'s
-    // own success boolean (SeasonView), so there is nothing to poll: a
-    // rejected PUT already left an error banner up in SeasonView, this just
+    // own success boolean (use-season.js), so there is nothing to poll: a
+    // rejected PUT already left an error banner up in SeasonPage, this just
     // stops the control from disagreeing with it once the dust settles.
     const applyAdjust = async (next) => {
         setPendingAdjust(next);

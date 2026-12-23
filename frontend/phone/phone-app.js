@@ -1,12 +1,13 @@
 import { h } from 'preact';
 import { useRef, useLayoutEffect } from 'preact/hooks';
 import htm from 'htm';
-import { Board, NowWatching, prefersReducedMotion } from '../board.js';
+import { Board, prefersReducedMotion } from '../board.js';
 import { useFeed } from '../use-feed.js';
 import { parentPath, targetPath } from '../routes.js';
 import { Icon } from '../icons.js';
 import { PhoneSeason } from './episode-screen.js';
 import { Screen, TabBar } from './shell.js';
+import { WatchScreen } from './watch-screen.js';
 import { activeTab, phoneScreen, slideFor } from './model.js';
 
 const html = htm.bind(h);
@@ -100,21 +101,15 @@ export function PhoneApp({
             return html`<${Screen} key="activity" title="Activity" error=${error} />`;
         }
         if (screen === 'watch') {
-            return html`<${Screen} key="watch" title="Watch" error=${error}>
-                <${NowWatching}
-                    users=${users}
-                    shows=${shows}
-                    seasons=${seasons}
-                    meId=${meId}
-                    onSetCurrentlyWatching=${actions.setCurrentlyWatching}
-                    onJump=${(id) => {
-                        const { show_id: showId } = seasons.find((s) => s.id === id);
-                        navigate(
-                            targetPath({ showId, seasonId: id, episode: null }, shows, seasons),
-                        );
-                    }}
-                />
-            <//>`;
+            return html`<${WatchScreen}
+                key="watch"
+                me=${users.find((u) => u.id === meId)}
+                shows=${shows}
+                seasons=${seasons}
+                live=${board.live}
+                error=${error}
+                onSetCurrentlyWatching=${actions.setCurrentlyWatching}
+            />`;
         }
         const show = shows.find((s) => s.id === target.showId);
         return html`<${Screen}

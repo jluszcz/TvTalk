@@ -1,7 +1,7 @@
 import { h, render } from 'preact';
 import { useState, useEffect, useCallback, useRef } from 'preact/hooks';
 import htm from 'htm';
-import { setWatched, clearsCurrentlyWatching } from './utils.js';
+import { setWatched, clearsCurrentlyWatching, withServerSkew } from './utils.js';
 import { api } from './api.js';
 import { useTheme, useRefreshGuard, useRefreshOnFocus, useRoute } from './hooks.js';
 import { withSlugs, resolveRoute, showPath, targetPath, pageTitle } from './routes.js';
@@ -17,6 +17,8 @@ function App() {
     const [shows, setShows] = useState([]);
     const [seasons, setSeasons] = useState([]);
     const [me, setMe] = useState(null);
+    // The caller's running or paused timer, and the clock to read it by.
+    const [live, setLive] = useState({ session: null, serverSkewMs: 0 });
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
     const { theme, toggle: toggleTheme } = useTheme();
@@ -27,13 +29,17 @@ function App() {
     // awaited a refetch holds a callback from a render before it.
     const showsRef = useRef(shows);
 
-    const fetchBoard = useCallback(() => api('/api/board'), []);
+    const fetchBoard = useCallback(
+        async () => withServerSkew(await api('/api/board'), Date.now()),
+        [],
+    );
     const applyBoard = useCallback((board) => {
         setUsers(board.users);
         showsRef.current = withSlugs(board.shows);
         setShows(showsRef.current);
         setSeasons(board.seasons);
         setMe(board.me);
+        setLive({ session: board.live_session, serverSkewMs: board.serverSkewMs });
     }, []);
     const { refresh, beginMutation, endMutation } = useRefreshGuard(fetchBoard, applyBoard);
     useRefreshOnFocus(refresh, setError);
@@ -269,7 +275,7 @@ function App() {
 
     if (isPhone) {
         return html`<${PhoneApp}
-            board=${{ users, shows, seasons, meId, loading, error }}
+            board=${{ users, shows, seasons, meId, live, loading, error }}
             actions=${{ chooseShow, toggle, setCurrentlyWatching, refreshBoard }}
             target=${target}
             missing=${unresolved && missingRoute === route}

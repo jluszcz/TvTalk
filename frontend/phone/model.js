@@ -1,6 +1,9 @@
 // The decisions behind the phone screens, kept apart from the components so they
 // can be tested without a DOM.
 
+import { sessionOffsetSecs } from '../../shared/session.js';
+import { selectableSeasons } from '../utils.js';
+
 // What the episode screen's ⋯ sheet offers, in order. Restart and Stop need a
 // timer that is still live, matching the desktop controls.
 export function episodeMenuItems({ ep, meId, phase, myCount }) {
@@ -65,4 +68,30 @@ export function slideFor(via, screen) {
     if (via === 'back') return 'back';
     const isTab = activeTab(screen) === screen;
     return via === 'push' && !isTab ? 'in' : null;
+}
+
+// What Watch shows: the episode with a live timer, the caller's current seasons
+// with the episode each row starts at, and the shows they could add. `me` is
+// their board column. A season can shrink below the last episode reached in it,
+// so the row stays within the season as it is now.
+export function watchContents({ me, shows, seasons, liveSession, nowMs }) {
+    const showsById = new Map(shows.map((show) => [show.id, show]));
+    const seasonsById = new Map(seasons.map((season) => [season.id, season]));
+    const pickOf = (show) => seasonsById.get(me.currently_watching?.[show.id]);
+
+    const isLive = sessionOffsetSecs(liveSession, nowMs) !== null;
+    const season = isLive ? seasonsById.get(liveSession.season_id) : null;
+    return {
+        live: season
+            ? { show: showsById.get(season.show_id), season, episode: liveSession.episode }
+            : null,
+        current: shows.filter(pickOf).map((show) => {
+            const pick = pickOf(show);
+            const startAt = Math.min(pick.my_last_episode ?? 1, pick.episode_count);
+            return { show, season: pick, startAt };
+        }),
+        addable: shows.filter(
+            (show) => !pickOf(show) && selectableSeasons(seasons, me.id, show.id).length > 0,
+        ),
+    };
 }

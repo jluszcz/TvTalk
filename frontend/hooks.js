@@ -119,29 +119,39 @@ export function useSubmitGuard(existing) {
 //
 // Every entry pushed here records its `depth`, how many entries this app has
 // opened before it, which is how goBack knows whether Back stays in the app.
+// A route carries `via`, how it was reached: 'push' for a link, 'back' for
+// goBack, 'pop' for the browser's own Back and Forward.
 export function useRoute() {
     const [route, setRoute] = useState(() => parseRoute(window.location));
 
     const navigate = useCallback((path) => {
         const depth = (window.history.state?.depth ?? 0) + 1;
         window.history.pushState({ depth }, '', path);
-        setRoute(parseRoute(window.location));
+        setRoute({ ...parseRoute(window.location), via: 'push' });
     }, []);
+
+    // Set while a Back this app asked for is on its way to popstate.
+    const goingBackRef = useRef(false);
 
     // To wherever this was opened from, or to `fallbackPath` when the app was
     // opened right here and Back would leave it.
     const goBack = useCallback((fallbackPath) => {
         if ((window.history.state?.depth ?? 0) > 0) {
+            goingBackRef.current = true;
             window.history.back();
             return;
         }
         window.history.replaceState(window.history.state, '', fallbackPath);
-        setRoute(parseRoute(window.location));
+        setRoute({ ...parseRoute(window.location), via: 'back' });
     }, []);
 
     // Back and Forward, and a hash edited by hand.
     useEffect(() => {
-        const handler = () => setRoute(parseRoute(window.location));
+        const handler = () => {
+            const via = goingBackRef.current ? 'back' : 'pop';
+            goingBackRef.current = false;
+            setRoute({ ...parseRoute(window.location), via });
+        };
         window.addEventListener('popstate', handler);
         return () => window.removeEventListener('popstate', handler);
     }, []);

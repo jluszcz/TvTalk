@@ -66,6 +66,87 @@ html:has(.phone) {
     white-space: nowrap;
 }
 
+/* The phone layout fills the screen and never scrolls as a page. */
+.phone-app {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+}
+
+.phone-stage {
+    flex: 1;
+    min-height: 0;
+}
+
+.screen {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.screen > .screen-head {
+    border-bottom: 1px solid var(--border);
+}
+
+.screen > .error {
+    flex: none;
+    margin: 8px 16px 0;
+}
+
+.screen-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px max(16px, env(safe-area-inset-right), (100% - 728px) / 2) 24px
+        max(16px, env(safe-area-inset-left), (100% - 728px) / 2);
+}
+
+/* The bar runs to the edge of the screen, the links stay above the swipe area. */
+.tab-bar {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    max-width: 253px;
+    min-height: 50px;
+    color: var(--text-muted);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.tab.active {
+    color: var(--blue-text);
+}
+
+.tab-icon {
+    position: relative;
+    font-size: 1.35rem;
+}
+
+.tab-icon .feed-badge {
+    right: -0.75rem;
+}
+
+/* The screen's own bar has the way back. */
+.phone .back-link {
+    display: none;
+}
+
 /* ---- Sheets ---- */
 
 .sheet-scrim {
@@ -478,4 +559,155 @@ html:has(.phone) {
         margin-bottom: 0;
         padding: 0;
     }
+}
+
+/* ---- Watch ---- */
+
+.live-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface-accent);
+    color: var(--text);
+    text-align: center;
+    text-decoration: none;
+}
+
+.live-where {
+    color: var(--text-subtle);
+    font-size: 0.9rem;
+}
+
+.live-clock {
+    font-size: 3rem;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+}
+
+.live-state {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.live-go {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 0 1.5rem;
+    border-radius: 22px;
+    background: var(--blue-fill);
+    color: #fff;
+    font-weight: 600;
+}
+
+.season-card {
+    margin-bottom: 16px;
+    padding: 6px 0 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.season-card-head {
+    display: flex;
+    align-items: center;
+    padding: 0 6px 6px 16px;
+}
+
+.season-card-titles {
+    flex: 1;
+    min-width: 0;
+    padding-top: 6px;
+}
+
+.season-card-show {
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.season-card-season {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.card-action {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
+    color: var(--blue-text);
+    font: inherit;
+    font-size: 0.9rem;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.episode-row {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 0 16px;
+    scrollbar-width: none;
+}
+
+.episode-pill {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 52px;
+    height: 48px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: light-dark(#f0f0f0, #2a2a2a);
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+}
+
+.episode-pill.here {
+    border-color: var(--blue-text);
+    color: var(--blue-text);
+    font-weight: 600;
+}
+
+.watch-add {
+    width: 100%;
+    min-height: 48px;
+    border: 1px dashed var(--border);
+    border-radius: 14px;
+    background: none;
+    color: var(--blue-text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.watch-empty {
+    padding: 24px 0 16px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.watch-empty-hint {
+    color: var(--text-muted);
+    text-align: center;
+}
+
+.live-card:active,
+.episode-pill:active,
+.watch-add:active,
+.card-action:active {
+    opacity: 0.7;
 }

@@ -151,8 +151,30 @@ describe('parentPath', () => {
     it.each([
         ['/Survivor/51/10', '/Survivor/51'],
         ['/Survivor/51', '/Survivor'],
-        ['/Survivor', '/'],
+        ['/Survivor', '/shows'],
     ])('%s goes up to %s', (from, to) =>
         expect(parentPath(resolve(from), shows, seasons)).toBe(to),
     );
+});
+
+describe('tab addresses', () => {
+    it.each(['/shows', '/activity'])('%s keeps its address', (path) =>
+        expect(targetPath(resolve(path), shows, seasons)).toBe(path),
+    );
+
+    it("leaves a show with a tab's name its own link", () => {
+        expect(slugs('Shows', 'Activity')).toEqual(['Shows~1', 'Activity~2']);
+        const list = withSlugs([{ id: 1, name: 'Shows' }]);
+        expect(resolveRoute(parse('/Shows~1'), list, []).showId).toBe(1);
+    });
+});
+
+describe('tab routes', () => {
+    it('reads a tab whatever its letter case', () =>
+        expect(targetPath(resolve('/Shows/'), shows, seasons)).toBe('/shows'));
+
+    it('names the tab in the title', () => {
+        expect(pageTitle(resolve('/shows'), shows, seasons)).toBe('Shows · TV Talk');
+        expect(pageTitle(resolve('/activity'), shows, seasons)).toBe('Activity · TV Talk');
+    });
 });

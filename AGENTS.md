@@ -117,6 +117,10 @@ RETURNING`, currently-watching via `INSERT … WHERE NOT EXISTS`, the episode-co
   `(user, season, episode)`, not per session: it also moves notes posted before a skip, and survives a timer
   restart, shifting the fresh session's notes too. Recovery is a Reset, so neither case is damaging — but don't offer
   "just restart the timer" as the fix for a bad correction.
+- **`GET …/timer` is not activity.** Phones poll it to keep a couple's clocks in step, so if it touched
+  `last_activity_at` a screen left open would keep a forgotten timer alive forever.
+- **The board's `live_session` and `my_last_episode` are the caller's alone.** Where someone else is up to within a
+  season is not shown anywhere, and the board must not become the place that leaks it.
 - **Stale sessions (three hours idle) answer 409** to pause/resume/skip, so the caller starts a new session instead
   of reviving the old one.
 

@@ -5,6 +5,10 @@ import {
     isKeyboardOpen,
     findEpisode,
     hiddenNotesLabel,
+    phoneScreen,
+    activeTab,
+    slideFor,
+    watchContents,
 } from '../../frontend/phone/model.js';
 
 describe('episodeMenuItems', () => {
@@ -78,4 +82,87 @@ describe('hiddenNotesLabel', () => {
         [{ readable: false, count: 1, authors: [bob], posts: [{ author_name: 'Bob' }] }, ''],
         [{ readable: true, count: 1, authors: [frank], posts: [{ author_name: 'Frank' }] }, ''],
     ])('%o', (ep, label) => expect(hiddenNotesLabel(ep)).toBe(label));
+});
+
+describe('phoneScreen', () => {
+    const at = (t) => ({ showId: null, seasonId: null, episode: null, ...t });
+    it.each([
+        [at({}), true, 'watch'],
+        [at({}), false, 'shows'],
+        [at({ tab: 'activity' }), true, 'activity'],
+        [at({ tab: 'activity' }), false, 'shows'],
+        [at({ tab: 'shows' }), true, 'shows'],
+        [at({ showId: 1 }), true, 'show'],
+        [at({ showId: 1, seasonId: 70 }), true, 'season'],
+        [at({ showId: 1, seasonId: 70, episode: 3 }), false, 'episode'],
+    ])('%o, on the roster %s: %s', (target, onRoster, screen) =>
+        expect(phoneScreen(target, onRoster)).toBe(screen),
+    );
+});
+
+describe('activeTab', () => {
+    it.each([
+        ['watch', 'watch'],
+        ['activity', 'activity'],
+        ['shows', 'shows'],
+        ['show', 'shows'],
+        ['season', 'shows'],
+    ])('%s lights %s', (screen, tab) => expect(activeTab(screen)).toBe(tab));
+});
+
+describe('slideFor', () => {
+    it.each([
+        ['push', 'season', 'in'],
+        ['push', 'episode', 'in'],
+        ['push', 'activity', null], // switching tabs
+        ['back', 'shows', 'back'],
+        ['back', 'season', 'back'],
+        ['pop', 'season', null], // an edge swipe, which iOS has already animated
+        [undefined, 'season', null], // the first screen
+    ])('%s to %s: %s', (via, screen, slide) => expect(slideFor(via, screen)).toBe(slide));
+});
+
+describe('watchContents', () => {
+    const shows = [
+        { id: 1, name: 'Survivor' },
+        { id: 2, name: 'The Traitors' },
+    ];
+    const seasons = [
+        { id: 70, show_id: 1, number: 47, episode_count: 5, watched_by: [], my_last_episode: 9 },
+        { id: 80, show_id: 2, number: 2, episode_count: 12, watched_by: [], my_last_episode: null },
+    ];
+    const me = { id: 'a', currently_watching: { 1: 70 } };
+    const nowMs = Date.parse('2026-01-01T03:00:00.000Z');
+    const liveSession = {
+        season_id: 80,
+        episode: 4,
+        elapsed_secs: 0,
+        running_since: null,
+        last_activity_at: '2026-01-01T00:00:00.000Z',
+        adjust_secs: 0,
+    };
+    const contents = (over) => watchContents({ me, shows, seasons, liveSession, nowMs, ...over });
+
+    it('finds the running episode, whether or not its season is a current pick', () =>
+        expect(contents().live).toEqual({ show: shows[1], season: seasons[1], episode: 4 }));
+
+    it('drops it once three idle hours have passed', () =>
+        expect(contents({ nowMs: nowMs + 1000 }).live).toBeNull());
+
+    it('starts the row within the season, however long the season is now', () =>
+        expect(contents().current).toEqual([{ show: shows[0], season: seasons[0], startAt: 5 }]));
+
+    it('starts at episode 1 with nothing posted or timed', () =>
+        expect(
+            contents({ me: { id: 'a', currently_watching: { 2: 80 } } }).current[0].startAt,
+        ).toBe(1));
+
+    it('offers only shows without a pick', () => expect(contents().addable).toEqual([shows[1]]));
+
+    it('offers a show again once its pick is cleared, and never one fully watched', () => {
+        const watched = seasons.map((s) => ({ ...s, watched_by: ['a'] }));
+        const idle = { id: 'a', currently_watching: {} };
+        expect(contents({ me: idle }).addable).toEqual(shows);
+        expect(contents({ me: idle, seasons: watched }).addable).toEqual([]);
+    });
 });

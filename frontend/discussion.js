@@ -126,7 +126,8 @@ export function SeasonView({ seasonId, route, routeEpisode, backHref, onOpenEpis
             ${
                 !data.me &&
                 html`<div class="notice">
-                    You're not on the watch list — you can read what you've opened, but not post.
+                    You're signed in with an email that isn't on this board, so you can look but not
+                    change anything.
                 </div>`
             }
             <div class="episodes">

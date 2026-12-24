@@ -79,7 +79,8 @@ export function SeasonScreen({
             ${
                 !meId &&
                 html`<div class="notice">
-                    You're not on the watch list — the board is read-only.
+                    You're signed in with an email that isn't on this board, so you can look but not
+                    change anything.
                 </div>`
             }
             <h2 class="lines-title">Seen it</h2>

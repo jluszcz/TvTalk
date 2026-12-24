@@ -14,7 +14,15 @@ const subtitled = ({ number, subtitle }) => (subtitle ? `${number}: ${subtitle}`
 
 // The screen the phone app opens on: straight back to the episode being watched,
 // or one tap from any episode of a current season.
-export function WatchScreen({ me, shows, seasons, live, error, onSetCurrentlyWatching }) {
+export function WatchScreen({
+    me,
+    shows,
+    seasons,
+    live,
+    error,
+    onSetCurrentlyWatching,
+    onRefresh,
+}) {
     // Exists only to force a re-render, so a timer left paused goes from here once
     // it is too old to resume.
     const [, setTick] = useState(0);
@@ -39,7 +47,7 @@ export function WatchScreen({ me, shows, seasons, live, error, onSetCurrentlyWat
     };
 
     return html`
-        <${Screen} title="Watch" error=${error}>
+        <${Screen} title="Watch" error=${error} onRefresh=${onRefresh}>
             ${contents.live && html`<${LiveCard} ...${contents.live} live=${live} />`}
             ${contents.current.map(
                 ({ show, season, startAt }) =>

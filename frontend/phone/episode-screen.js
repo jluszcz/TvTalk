@@ -7,21 +7,50 @@ import { useEpisode, usePostForm } from '../use-episode.js';
 import { useWatchTimer } from '../use-watch-timer.js';
 import { useDraft } from '../drafts.js';
 import { PostList } from '../post.js';
-import { SeasonPage, SKIP_REASONS } from '../discussion.js';
+import { SKIP_REASONS } from '../discussion.js';
 import { MoveNotesDialog } from '../manage.js';
 import { ConfirmButton } from '../confirm-button.js';
 import { Icon } from '../icons.js';
-import { Screen, ScreenHead } from './shell.js';
+import { SeasonScreen } from './season-screen.js';
+import { ScreenHead } from './shell.js';
 import { Sheet } from './sheet.js';
 import { useKeyboard } from './use-keyboard.js';
-import { episodeMenuItems, findEpisode, hiddenNotesLabel, showsCorrection } from './model.js';
+import {
+    episodeMenuItems,
+    findEpisode,
+    hiddenNotesLabel,
+    placeShift,
+    showsCorrection,
+} from './model.js';
 
 const html = htm.bind(h);
 
 // A season on a phone: its page, or one of its episodes full screen. Both draw
-// from one useSeason, so moving between them fetches nothing.
-export function PhoneSeason({ seasonId, seasonHref, route, episode, onBack, navigate, onEdited }) {
-    const season = useSeason(seasonId, { onEdited });
+// from one useSeason, so moving between them fetches nothing. The rest of the
+// props are SeasonScreen's.
+export function PhoneSeason({
+    seasonId,
+    seasonHref,
+    episode,
+    error,
+    onBack,
+    onEdited,
+    onSettledAway,
+    settledAway,
+    ...page
+}) {
+    const own = useSeason(seasonId, { onEdited, onSettledAway });
+    const season = { ...own, error: own.error ?? error };
+
+    // Someone back before their note was saved has a list fetched without it.
+    const { refresh } = own;
+    const settledRef = useRef(settledAway);
+    useEffect(() => {
+        if (settledRef.current === settledAway) return;
+        settledRef.current = settledAway;
+        refresh();
+    }, [settledAway, refresh]);
+
     if (episode != null) {
         return html`<${EpisodeScreen}
             season=${season}
@@ -30,15 +59,12 @@ export function PhoneSeason({ seasonId, seasonHref, route, episode, onBack, navi
             onBack=${onBack}
         />`;
     }
-    return html`<${Screen} key="season" title="Season" onBack=${onBack}>
-        <${SeasonPage}
-            season=${season}
-            route=${route}
-            routeEpisode=${null}
-            backHref="/shows"
-            onOpenEpisode=${(number) => navigate(`${seasonHref}/${number}`)}
-        />
-    <//>`;
+    return html`<${SeasonScreen}
+        season=${season}
+        seasonHref=${seasonHref}
+        onBack=${onBack}
+        ...${page}
+    />`;
 }
 
 export function EpisodeScreen({ season, episode, seasonHref, onBack }) {
@@ -96,27 +122,51 @@ function OpenEpisode({ season, ep, onBack }) {
     const [menuOpen, setMenuOpen] = useState(false);
     const [moving, setMoving] = useState(false);
 
+    // Where the reader is, as of the last scroll or change: at the end or not, and
+    // each note from the top of the view down.
+    const placeRef = useRef({ atEnd: true, notes: [] });
+    const measure = () => {
+        const list = listRef.current;
+        const { top, height } = list.getBoundingClientRect();
+        const all = [...list.querySelectorAll('.post')].map((note) => {
+            const box = note.getBoundingClientRect();
+            return { id: note.id, top: box.top - top, bottom: box.bottom - top };
+        });
+        placeRef.current = {
+            atEnd: list.scrollHeight - list.scrollTop - height < 24,
+            notes: all.filter((note) => note.bottom > 0),
+        };
+        return all;
+    };
+
     // Opens on the latest notes, and stays with them when the list gets shorter:
     // the keyboard opening, or the note box growing, takes room from its bottom.
-    const atEndRef = useRef(true);
+    // Unless a note is being edited, which is then what has to stay in view.
     useLayoutEffect(() => {
         const list = listRef.current;
-        const toEnd = () => {
-            if (atEndRef.current) list.scrollTop = list.scrollHeight;
+        const keepUp = () => {
+            const editor = document.activeElement?.closest('.episode-list .post-edit');
+            if (editor) editor.scrollIntoView({ block: 'nearest' });
+            else if (placeRef.current.atEnd) list.scrollTop = list.scrollHeight;
+            measure();
         };
-        toEnd();
-        const observer = new ResizeObserver(toEnd);
+        keepUp();
+        const observer = new ResizeObserver(keepUp);
         observer.observe(list);
         return () => observer.disconnect();
     }, []);
-    const onScroll = () => {
-        const list = listRef.current;
-        atEndRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < 24;
-    };
+
+    // A refetch does not move the reader. The browser's own way of seeing to that
+    // is turned off in phone.css: Safari lacks it, and the two would add up.
+    useLayoutEffect(() => {
+        const { notes } = placeRef.current;
+        const shift = placeShift(notes, measure());
+        if (shift !== 0) listRef.current.scrollTop += shift;
+        measure();
+    }, [ep.posts]);
 
     // A note goes wherever its time puts it, which need not be the end, so the one
-    // just posted is found by id once it arrives. Nothing else a refetch brings
-    // moves the reader.
+    // just posted is found by id once it arrives.
     const postedRef = useRef(null);
     useEffect(() => {
         const note = postedRef.current && document.getElementById(`post-${postedRef.current}`);
@@ -157,7 +207,7 @@ function OpenEpisode({ season, ep, onBack }) {
                     }
                 </div>`
             }
-            <div class="episode-list" ref=${listRef} onScroll=${onScroll}>
+            <div class="episode-list" ref=${listRef} onScroll=${measure}>
                 ${episode.skips && html`<p class="episode-skip-line">${episode.skips}</p>`}
                 <${PostList}
                     placed=${episode.placed}

@@ -5,7 +5,6 @@ import {
     seasonLabel,
     seasonParts,
     showMap,
-    abbreviateName,
     isFullyWatched,
     sortSeasons,
     sortBySeenCount,
@@ -393,12 +392,8 @@ export function Board({
                 ${
                     meId &&
                     !adding &&
-                    html`<button
-                        class="sort-btn add-season-btn"
-                        aria-label="Add season"
-                        onClick=${() => setAdding(true)}
-                    >
-                        ＋ Add<span class="add-season-noun">${' season'}</span>
+                    html`<button class="sort-btn add-season-btn" onClick=${() => setAdding(true)}>
+                        ＋ Add season
                     </button>`
                 }
             </div>
@@ -445,10 +440,7 @@ export function Board({
                                         key=${u.id}
                                         class=${'check-head' + (u.id === meId ? ' mine' : '')}
                                     >
-                                        <span class="user-name-full">${u.name}</span
-                                        ><span class="user-name-short"
-                                            >${abbreviateName(u.name)}</span
-                                        >${
+                                        ${u.name}${
                                             u.id === meId
                                                 ? html`<span class="you"> (you)</span>`
                                                 : null

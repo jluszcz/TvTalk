@@ -276,11 +276,10 @@ function App() {
     if (isPhone) {
         return html`<${PhoneApp}
             board=${{ users, shows, seasons, meId, live, loading, error }}
-            actions=${{ chooseShow, toggle, setCurrentlyWatching, refreshBoard }}
+            actions=${{ chooseShow, toggle, setCurrentlyWatching, refreshBoard, showError: setError }}
             target=${target}
             missing=${unresolved && missingRoute === route}
             route=${route}
-            navigate=${navigate}
             goBack=${goBack}
             theme=${theme}
             onToggleTheme=${toggleTheme}
@@ -305,7 +304,8 @@ function App() {
                     routeSeasonId == null &&
                     html`
                         <div class="notice">
-                            You're not on the watch list — the board is read-only.
+                            You're signed in with an email that isn't on this board, so you can look
+                            but not change anything.
                         </div>
                     `
                 }

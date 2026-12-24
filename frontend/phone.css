@@ -104,6 +104,19 @@ html:has(.phone) {
         max(16px, env(safe-area-inset-left), (100% - 728px) / 2);
 }
 
+.pull {
+    display: grid;
+    place-items: center;
+    height: 48px;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 1.6rem;
+}
+
+.pull .waiting {
+    animation: none;
+}
+
 /* The bar runs to the edge of the screen, the links stay above the swipe area. */
 .tab-bar {
     display: flex;
@@ -142,11 +155,6 @@ html:has(.phone) {
     right: -0.75rem;
 }
 
-/* The screen's own bar has the way back. */
-.phone .back-link {
-    display: none;
-}
-
 /* ---- Sheets ---- */
 
 .sheet-scrim {
@@ -160,12 +168,12 @@ html:has(.phone) {
    belongs to Safari while its toolbar is collapsed. */
 .sheet {
     position: fixed;
-    inset: auto 0 0;
+    inset: auto 0 calc(100% - var(--vv-top, 0px) - var(--vv-height, 100%));
     z-index: 31;
     display: flex;
     flex-direction: column;
     max-width: 760px;
-    max-height: 85dvh;
+    max-height: calc(var(--vv-height, 100dvh) * 0.9);
     margin-inline: auto;
     padding: 0.4rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
     border-top: 1px solid var(--border);
@@ -389,6 +397,7 @@ html:has(.phone) {
     align-items: center;
     justify-content: center;
     flex: none;
+    min-height: 44px;
     padding: 0 16px;
     border-bottom: 1px solid var(--border-subtle);
     color: var(--text-muted);
@@ -410,6 +419,8 @@ html:has(.phone) {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
+    /* The screen keeps the reader's place itself; see episode-screen.js. */
+    overflow-anchor: none;
     overscroll-behavior: contain;
     padding: 12px max(16px, env(safe-area-inset-right), (100% - 728px) / 2) 12px
         max(16px, env(safe-area-inset-left), (100% - 728px) / 2);
@@ -641,7 +652,9 @@ html:has(.phone) {
 .card-action {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     flex: none;
+    min-width: 44px;
     min-height: 44px;
     padding: 0 10px;
     border: 0;
@@ -710,4 +723,154 @@ html:has(.phone) {
 .watch-add:active,
 .card-action:active {
     opacity: 0.7;
+}
+
+/* ---- Lists: Shows, a show, a season ---- */
+
+.show-section {
+    margin-bottom: 20px;
+}
+
+.show-section-name {
+    margin: 0 0 8px 2px;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.lines {
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}
+
+.line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 14px;
+    color: var(--text);
+    text-decoration: none;
+}
+
+.line + .line {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.line-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.line-sub,
+.line-side {
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.line-watching {
+    color: var(--blue-text);
+    font-size: 0.85rem;
+}
+
+.line-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    font-variant-numeric: tabular-nums;
+}
+
+.line-notes {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.lines-title {
+    margin: 0 0 8px 2px;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.lines + .lines-title {
+    margin-top: 20px;
+}
+
+.switch {
+    position: relative;
+    flex: none;
+    width: 51px;
+    height: 31px;
+    margin: 0;
+    border-radius: 16px;
+    background: light-dark(#d4d4d4, #4a4a4a);
+    appearance: none;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.switch::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 27px;
+    height: 27px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+    content: '';
+    transition: left 0.15s;
+}
+
+.switch:checked {
+    background: var(--blue-fill);
+}
+
+.switch:checked::after {
+    left: 22px;
+}
+
+.switch:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.line.complete .line-title,
+.line.complete .line-sub {
+    color: var(--text-muted);
+}
+
+.line.complete {
+    background: light-dark(#f7f7f7, #242424);
+}
+
+.line-all {
+    min-height: 48px;
+    color: var(--blue-text);
+}
+
+a.line:active {
+    background: var(--surface-hover);
+}
+
+/* The sheet is the form's frame and title. */
+.sheet .manage-form {
+    margin: 0;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.sheet .manage-title {
+    display: none;
+}
+
+.sheet .manage-field input,
+.sheet .manage-field select {
+    min-height: 44px;
 }

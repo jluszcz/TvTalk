@@ -20,13 +20,6 @@ export function showMap(shows) {
     return new Map(shows.map((s) => [s.id, s]));
 }
 
-// A column header collapsed to initials: "Bob & Carol" becomes "B & C". Only a
-// shared column (two names joined by "&") is abbreviated, because that is
-// exactly the case that wraps — the check columns size to their longest word,
-// so a name with a space in it takes two or three lines at every phone width
-// while a single name always takes one. Anything without an "&" is returned
-// unchanged rather than reduced to initials, which would be unreadable for a
-// one-person column with a two-word name.
 // How many distinct author colours the stylesheet defines. The roster is a
 // handful of people, so this only wraps in a case that should not happen.
 const ACCENT_SLOTS = 5;
@@ -43,17 +36,6 @@ export function authorAccent(post) {
     if (post.mine) return 'mine';
     if (post.author_index == null) return null;
     return (post.author_index % ACCENT_SLOTS) + 1;
-}
-
-export function abbreviateName(name) {
-    const parts = name
-        .split('&')
-        .map((part) => part.trim())
-        .filter(Boolean);
-    if (parts.length < 2) return name;
-    // Array.from, not [0], so a name starting with an astral character (an
-    // emoji, say) yields that whole character instead of half a surrogate pair.
-    return parts.map((part) => Array.from(part)[0].toUpperCase()).join(' & ');
 }
 
 // A season is fully watched once every user has it checked. With no users, no
@@ -482,14 +464,14 @@ function safeHostname(url) {
     }
 }
 
-// Whether SeasonPage's arrival jump should fire on this render: the rule behind
+// Whether SeasonView's arrival jump should fire on this render: the rule behind
 // the effect that scrolls the episode a feed line named into view. Extracted
 // for the same reason the routes in routes.js are — every condition below is a bug that
 // happened, and none of them are testable inside the effect.
 //
 // `ready` is "the discussion has rendered its cards", not "the response
 // arrived": `data` and `loading` settle in two separate renders (the fetch
-// applies the data, its `finally` clears the flag), and SeasonPage returns
+// applies the data, its `finally` clears the flag), and SeasonView returns
 // "Loading…" for the first of them, so a jump keyed on the response alone
 // measures a document with no episode cards in it at all — and, since the deps
 // it watches have both stopped changing, nothing runs it again once they mount.
@@ -497,7 +479,7 @@ function safeHostname(url) {
 // `scrolled` is the last episode already jumped to or opened by hand, so a
 // refetch — focus, or a mutation's own refresh — cannot scroll the page out from
 // under someone reading elsewhere, and neither can a tap on an episode header.
-// SeasonPage clears it on each new arrival.
+// SeasonView clears it on each new arrival.
 export function shouldScrollToEpisode({ routeEpisode, ready, scrolled }) {
     if (routeEpisode == null || !ready) return false;
     return scrolled !== routeEpisode;

@@ -9,6 +9,11 @@ import {
     activeTab,
     slideFor,
     watchContents,
+    showsSections,
+    seasonSummary,
+    pullState,
+    placeShift,
+    settledAwayMessage,
 } from '../../frontend/phone/model.js';
 
 describe('episodeMenuItems', () => {
@@ -165,4 +170,116 @@ describe('watchContents', () => {
         expect(contents({ me: idle }).addable).toEqual(shows);
         expect(contents({ me: idle, seasons: watched }).addable).toEqual([]);
     });
+});
+
+describe('showsSections', () => {
+    const shows = [
+        { id: 1, name: 'Survivor' },
+        { id: 2, name: 'The Traitors' },
+        { id: 3, name: 'Alone' },
+    ];
+    const s = (id, show_id, number, watched_by = []) => ({ id, show_id, number, watched_by });
+    const seasons = [s(70, 1, 46), s(71, 1, 47), s(80, 2, 2, ['a', 'b']), s(90, 3, 1), s(91, 3, 2)];
+    const users = [
+        { id: 'a', name: 'Alice', currently_watching: { 1: 71 } },
+        { id: 'b', name: 'Bob & Carol', currently_watching: { 1: 71 } },
+    ];
+    const ids = (sections) =>
+        sections.map((x) => [x.show.name, x.seasons.map((y) => y.id), x.total]);
+
+    it('lists only what someone is watching, and finished shows last', () =>
+        expect(ids(showsSections({ shows, seasons, users, sortMode: 'season' }))).toEqual([
+            ['Alone', [], 2],
+            ['Survivor', [71], 2],
+            ['The Traitors', [80], 1],
+        ]));
+
+    it('summarises a season', () => {
+        expect(seasonSummary(seasons[1], users, 'b')).toEqual({
+            watching: ['You', 'Alice'],
+            seen: 0,
+            of: 2,
+            complete: false,
+        });
+        expect(seasonSummary(seasons[2], users, 'b').complete).toBe(true);
+    });
+
+    it('puts the show fewest have seen first when sorted by seen count', () => {
+        const some = [s(70, 1, 46, ['a']), s(71, 1, 47, ['a']), s(80, 2, 2)];
+        expect(
+            ids(showsSections({ shows, seasons: some, users, sortMode: 'seen' })).map(([n]) => n),
+        ).toEqual(['The Traitors', 'Survivor']);
+    });
+
+    it('lists the seasons being watched in order, and counts nobody as watching otherwise', () => {
+        const split = [{ ...users[0], currently_watching: { 1: 70 } }, users[1]];
+        expect(ids(showsSections({ shows, seasons, users: split, sortMode: 'season' }))[1]).toEqual(
+            ['Survivor', [70, 71], 2],
+        );
+        expect(seasonSummary(seasons[3], users, 'a').watching).toEqual([]);
+    });
+});
+
+describe('pullState', () => {
+    it.each([
+        [
+            { startTop: 0, dx: 0, dy: 60 },
+            { distance: 30, armed: false },
+        ],
+        [
+            { startTop: 0, dx: 0, dy: 128 },
+            { distance: 64, armed: true },
+        ],
+        [
+            { startTop: 0, dx: 0, dy: 900 },
+            { distance: 96, armed: true },
+        ],
+        [
+            { startTop: 40, dx: 0, dy: 200 },
+            { distance: 0, armed: false },
+        ],
+        [
+            { startTop: 0, dx: 0, dy: -50 },
+            { distance: 0, armed: false },
+        ],
+        [
+            { startTop: 0, dx: 90, dy: 80 },
+            { distance: 0, armed: false },
+        ], // the episode row
+    ])('%o', (pull, state) => expect(pullState(pull)).toEqual(state));
+});
+
+describe('placeShift', () => {
+    const before = [
+        { id: 'post-7', top: -20 },
+        { id: 'post-8', top: 60 },
+    ];
+    it('follows the first note in view when one lands above it', () =>
+        expect(
+            placeShift(before, [
+                { id: 'post-9', top: -100 },
+                { id: 'post-7', top: 55 },
+                { id: 'post-8', top: 135 },
+            ]),
+        ).toBe(75));
+
+    it('follows the next one when that note is gone', () =>
+        expect(placeShift(before, [{ id: 'post-8', top: -20 }])).toBe(-80));
+
+    it('stays put when nothing in view is left, or nothing was measured', () => {
+        expect(placeShift(before, [{ id: 'post-9', top: 10 }])).toBe(0);
+        expect(placeShift([], [{ id: 'post-9', top: 10 }])).toBe(0);
+    });
+});
+
+describe('settledAwayMessage', () => {
+    it('says which note was not posted, and that its text is safe', () =>
+        expect(settledAwayMessage({ message: 'Offline.', episode: 3 })).toBe(
+            "Your note on Episode 3 wasn't posted, and is still in its box. Offline.",
+        ));
+
+    it('speaks of a change for anything else', () =>
+        expect(settledAwayMessage({ message: 'Offline.' })).toBe(
+            "Your last change wasn't saved. Offline.",
+        ));
 });

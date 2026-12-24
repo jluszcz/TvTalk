@@ -6,7 +6,7 @@ only when working on these files. There is no DOM test suite: put any decision w
 
 ## Requests and races
 
-- **Optimistic mutations race the focus refetch.** Every fetch in `App` and `SeasonView` goes through
+- **Optimistic mutations race the focus refetch.** Every fetch in `App` and `useSeason` goes through
   `useRefreshGuard`: only the newest fetch may apply, and a refresh asked for mid-mutation waits for the last
   mutation to settle. Keep the rules in `createRefreshGuard`, not the hook.
 - **Every `api()` request carries a timeout, and `REQUEST_TIMEOUT_MS` is a bug fix, not tuning.** A phone suspending a
@@ -32,7 +32,7 @@ only when working on these files. There is no DOM test suite: put any decision w
 ## Spoilers
 
 - **Expanding and revealing are separate handlers (`onToggle` vs `onReveal`) and must stay that way.** Arriving from
-  a feed line expands a board but must never reveal it: Hide re-locks but cannot unsee. `reveal` in `discussion.js`
+  a feed line expands a board but must never reveal it: Hide re-locks but cannot unsee. `reveal` in `use-season.js`
   should have exactly one call site.
 - Statuses and authors render on a locked board; the server sends them outside the gate on purpose.
 - `reply_to` may be `{ id, locked: true }`, which never carries a body. A 404 on posting a reply means the parent was
@@ -40,10 +40,10 @@ only when working on these files. There is no DOM test suite: put any decision w
 
 ## State ownership
 
-- `replyTo`, `editingId` and `menuFor` live in `EpisodeBoard`: episode-scoped, one at a time per board, and never
+- `replyTo`, `editingId` and `menuFor` live in `useEpisode` and the draft it is given: episode-scoped, one at a time per board, and never
   following you to another episode. Clear them with functional updates keyed on the id, so a late response can't
   close a chip or editor raised on a different note.
-- `SeasonView` renders errors as a banner **above** the view. Never early-return on `error`: it would unmount the open
+- `SeasonPage` renders errors as a banner **above** the view. Never early-return on `error`: it would unmount the open
   episode and unposted text on a transient failure.
 - `FeedPanel` snapshots the data it opened with, so a refetch landing while it is open can't clear the unread marks
   out from under the reader. `null` means still loading, not empty.

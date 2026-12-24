@@ -221,8 +221,16 @@ export function formatAdjust(secs) {
     return `${sign}${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
+// What a watch timer is doing, from its session and the offset sessionOffsetSecs
+// gives for it now. A session with no offset is one that has gone stale.
+export function clockPhase(session, offset) {
+    if (!session) return 'none';
+    if (offset === null) return 'expired';
+    return session.running_since ? 'running' : 'paused';
+}
+
 // A nudge tap's next total: `delta` added to `current`, held inside ±max.
-// Pulled out of WatchTimer so the arithmetic — including the "already at the
+// Pulled out of useWatchTimer so the arithmetic — including the "already at the
 // limit" case, where the result equals `current` and the caller should treat
 // the tap as a no-op — has a test that doesn't need a DOM. `max` is passed in
 // rather than imported, so this file (otherwise dependency-free) doesn't need
@@ -459,14 +467,14 @@ function safeHostname(url) {
     }
 }
 
-// Whether SeasonView's arrival jump should fire on this render: the rule behind
+// Whether SeasonPage's arrival jump should fire on this render: the rule behind
 // the effect that scrolls the episode a feed line named into view. Extracted
 // for the same reason the routes in routes.js are — every condition below is a bug that
 // happened, and none of them are testable inside the effect.
 //
 // `ready` is "the discussion has rendered its cards", not "the response
 // arrived": `data` and `loading` settle in two separate renders (the fetch
-// applies the data, its `finally` clears the flag), and SeasonView returns
+// applies the data, its `finally` clears the flag), and SeasonPage returns
 // "Loading…" for the first of them, so a jump keyed on the response alone
 // measures a document with no episode cards in it at all — and, since the deps
 // it watches have both stopped changing, nothing runs it again once they mount.
@@ -474,7 +482,7 @@ function safeHostname(url) {
 // `scrolled` is the last episode already jumped to or opened by hand, so a
 // refetch — focus, or a mutation's own refresh — cannot scroll the page out from
 // under someone reading elsewhere, and neither can a tap on an episode header.
-// SeasonView clears it on each new arrival.
+// SeasonPage clears it on each new arrival.
 export function shouldScrollToEpisode({ routeEpisode, ready, scrolled }) {
     if (routeEpisode == null || !ready) return false;
     return scrolled !== routeEpisode;

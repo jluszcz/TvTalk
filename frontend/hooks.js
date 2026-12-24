@@ -78,9 +78,10 @@ export function useRefreshGuard(fetcher, apply) {
 // Wiring around createSubmitGuard: one guard per mounted form, kept for the
 // form's life. `busy` is component state purely so the button can render a
 // spinner — the guard, not the state, decides whether a submit or a cancel is
-// allowed, so the rules stay in one testable place.
-export function useSubmitGuard() {
-    const guardRef = useRef(null);
+// allowed, so the rules stay in one testable place. `existing` is a guard that
+// outlives this form, for a note that does.
+export function useSubmitGuard(existing) {
+    const guardRef = useRef(existing ?? null);
     if (guardRef.current === null) guardRef.current = createSubmitGuard();
     const guard = guardRef.current;
     const [busy, setBusy] = useState(false);

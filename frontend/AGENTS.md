@@ -47,9 +47,13 @@ only when working on these files. There is no DOM test suite: put any decision w
   the note list would likewise trap the note menu under the note box.
 - Screens slide only for a tapped link or the app's own back arrow (`slideFor`). An iOS edge swipe has already moved the
   page by the time `popstate` fires, and sliding again would play it twice.
-- **An Activity opening marks read only a response fetched since it opened** (`feed-opening.js`). Opening the tab, and
-  returning to the app with it showing and pulling to refresh are each an opening; stamping the list already in hand would clear notes nobody
-  was shown.
+- **An Activity opening marks read only a response fetched since it opened** (`feed-opening.js`). Switching to the tab,
+  returning to the app with it showing, and pulling to refresh are each an opening; stamping the list already in hand
+  would clear notes nobody was shown.
+- **A change can outlive its season screen**: swiping back mid-post is ordinary. `useSeason` hands the outcome to
+  `onSettledAway` once it has closed, because an error set on a closed screen is an error nobody sees.
+- Safari has no scroll anchoring, so the episode list holds the reader's place itself (`placeShift`) with the browser's
+  turned off. Chrome would otherwise hide a regression.
 - Pulling to refresh opens a gap above the list instead of moving the list, for the same reason. The episode screen does
   not take the gesture: a pull there is someone scrolling back through notes.
 - Marking a season seen waits for the board's write and then refetches the season, because it unlocks every episode and

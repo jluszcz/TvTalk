@@ -276,7 +276,7 @@ function App() {
     if (isPhone) {
         return html`<${PhoneApp}
             board=${{ users, shows, seasons, meId, live, loading, error }}
-            actions=${{ chooseShow, toggle, setCurrentlyWatching, refreshBoard }}
+            actions=${{ chooseShow, toggle, setCurrentlyWatching, refreshBoard, showError: setError }}
             target=${target}
             missing=${unresolved && missingRoute === route}
             route=${route}

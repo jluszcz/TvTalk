@@ -153,3 +153,20 @@ export function pullState({ startTop, dx, dy }) {
     const distance = pulling ? Math.min(dy / 2, PULL_MAX_PX) : 0;
     return { distance, armed: distance >= PULL_ARMED_PX };
 }
+
+// How far to scroll so that notes arriving or leaving do not move the reader.
+// Both lists are `{ id, top }` in order: the notes in view or below it before
+// the change, and every note after it. Follows the first that is in both.
+export function placeShift(before, after) {
+    const tops = new Map(after.map(({ id, top }) => [id, top]));
+    const kept = before.find(({ id }) => tops.has(id));
+    return kept ? tops.get(kept.id) - kept.top : 0;
+}
+
+// What to say when a change fails after its screen has closed. `episode` is set
+// when it was a note being posted there.
+export function settledAwayMessage({ message, episode }) {
+    return episode == null
+        ? `Your last change wasn't saved. ${message}`
+        : `Your note on Episode ${episode} wasn't posted, and is still in its box. ${message}`;
+}

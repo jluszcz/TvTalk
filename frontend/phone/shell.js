@@ -42,7 +42,7 @@ export function ScreenHead({ title, subtitle, onBack, onMenu, menuOpen }) {
 // Where each screen was scrolled to, by history entry. Screens scroll inside
 // themselves, so the browser does not put them back on Back.
 const scrolls = new Map();
-const scrollKey = () => `${window.history.state?.depth ?? 0}:${window.location.pathname}`;
+const scrollKey = () => `${window.history.state?.id ?? ''}:${window.location.pathname}`;
 
 // A screen under the tab bar. `menu` draws the ⋯ sheet's contents, given a
 // function that closes it. An error is a banner above the content, never instead

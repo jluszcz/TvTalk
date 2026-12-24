@@ -12,6 +12,8 @@ import {
     showsSections,
     seasonSummary,
     pullState,
+    placeShift,
+    settledAwayMessage,
 } from '../../frontend/phone/model.js';
 
 describe('episodeMenuItems', () => {
@@ -245,4 +247,39 @@ describe('pullState', () => {
             { distance: 0, armed: false },
         ], // the episode row
     ])('%o', (pull, state) => expect(pullState(pull)).toEqual(state));
+});
+
+describe('placeShift', () => {
+    const before = [
+        { id: 'post-7', top: -20 },
+        { id: 'post-8', top: 60 },
+    ];
+    it('follows the first note in view when one lands above it', () =>
+        expect(
+            placeShift(before, [
+                { id: 'post-9', top: -100 },
+                { id: 'post-7', top: 55 },
+                { id: 'post-8', top: 135 },
+            ]),
+        ).toBe(75));
+
+    it('follows the next one when that note is gone', () =>
+        expect(placeShift(before, [{ id: 'post-8', top: -20 }])).toBe(-80));
+
+    it('stays put when nothing in view is left, or nothing was measured', () => {
+        expect(placeShift(before, [{ id: 'post-9', top: 10 }])).toBe(0);
+        expect(placeShift([], [{ id: 'post-9', top: 10 }])).toBe(0);
+    });
+});
+
+describe('settledAwayMessage', () => {
+    it('says which note was not posted, and that its text is safe', () =>
+        expect(settledAwayMessage({ message: 'Offline.', episode: 3 })).toBe(
+            "Your note on Episode 3 wasn't posted, and is still in its box. Offline.",
+        ));
+
+    it('speaks of a change for anything else', () =>
+        expect(settledAwayMessage({ message: 'Offline.' })).toBe(
+            "Your last change wasn't saved. Offline.",
+        ));
 });

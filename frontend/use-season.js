@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'preact/hooks';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'preact/hooks';
 import { api } from './api.js';
 import { useRefreshGuard, useRefreshOnFocus } from './hooks.js';
 import { createRefreshGuard } from './refresh-guard.js';
@@ -9,8 +9,11 @@ const TIMER_SYNC_MS = 10_000;
 
 // One season's discussion and everything that changes it, with no opinion about
 // how it is drawn: the desktop page and the phone screens share it. `onEdited`
-// runs after an edit to the season or its show has been saved.
-export function useSeason(seasonId, { onEdited }) {
+// runs after an edit to the season or its show has been saved. `onSettledAway`
+// runs when a change finishes after the page has closed, when nothing here is on
+// screen to show it: with `{ message, episode }` if it failed, `episode` being
+// where a note was meant for, or with nothing if it was saved.
+export function useSeason(seasonId, { onEdited, onSettledAway }) {
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -55,15 +58,31 @@ export function useSeason(seasonId, { onEdited }) {
         [timerGuard, seasonId],
     );
 
+    const closedRef = useRef(false);
+    useLayoutEffect(() => {
+        closedRef.current = false;
+        return () => {
+            closedRef.current = true;
+        };
+    }, []);
+    const onSettledAwayRef = useRef(onSettledAway);
+    onSettledAwayRef.current = onSettledAway;
+
     // Resolves true on success and false on failure so callers that need to know
     // (PostForm keeps the user's typed text on failure rather than clearing a box
     // it never actually posted) can gate on it; the other callers just ignore it.
     const mutate = useCallback(
-        async (run, { suppressError, onFailure } = {}) => {
+        async (run, { suppressError, onFailure, postingTo } = {}) => {
             beginMutation();
             timerGuard.beginMutation();
+            let saved = false;
             try {
                 await run();
+                saved = true;
+                if (closedRef.current) {
+                    onSettledAwayRef.current?.();
+                    return true;
+                }
                 // Goes through the guard rather than fetching inline: called while
                 // the mutation is still in flight, this defers (mutationsInFlight
                 // > 0) and queues a refresh; endMutation() below then runs it once
@@ -77,7 +96,15 @@ export function useSeason(seasonId, { onEdited }) {
                 // did: PostForm's reply chip is dropped on a 404, because the
                 // chip is the thing that will keep failing. Notification only —
                 // it runs before the banner decision and does not change it.
+                // Saved, and only the refetch failed, with nobody left to see it.
+                if (closedRef.current && saved) return true;
                 onFailure?.(err);
+                if (closedRef.current) {
+                    if (!suppressError?.(err)) {
+                        onSettledAwayRef.current?.({ message: err.message, episode: postingTo });
+                    }
+                    return false;
+                }
                 // Some failures are expected and already self-explanatory in the
                 // UI (a stale timer session 409s and the chip falls back to its
                 // expired state on refetch) — those skip the error banner but
@@ -121,7 +148,7 @@ export function useSeason(seasonId, { onEdited }) {
                 });
                 onPosted?.(post.id);
             },
-            { onFailure },
+            { onFailure, postingTo: episode },
         );
 
     const removePost = (postId) => mutate(() => api(`/api/posts/${postId}`, { method: 'DELETE' }));
@@ -212,11 +239,6 @@ export function useSeason(seasonId, { onEdited }) {
     // the banner rather than in the dialog, which closes either way.
     const refreshAfterMove = () => refresh().catch((err) => setError(err.message));
 
-    // Through the guard, like every other mutation here, so an in-flight focus
-    // refresh can't overwrite values EditSeasonForm just saved with a response
-    // fetched before the save. Shared by onSaved and onChanged below: onSaved
-    // also closes the form, onChanged doesn't, since a show-saved/season-failed
-    // result needs the header updated without losing the form's typed values.
     // For a refetch asked for by the page itself: never rejects, and shows what
     // went wrong.
     const refreshShown = useCallback(
@@ -228,6 +250,11 @@ export function useSeason(seasonId, { onEdited }) {
         [refresh],
     );
 
+    // Through the guard, like every other mutation here, so an in-flight focus
+    // refresh can't overwrite values EditSeasonForm just saved with a response
+    // fetched before the save. Shared by onSaved and onChanged below: onSaved
+    // also closes the form, onChanged doesn't, since a show-saved/season-failed
+    // result needs the header updated without losing the form's typed values.
     const refreshAfterEdit = async () => {
         beginMutation();
         try {

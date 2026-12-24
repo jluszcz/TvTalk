@@ -118,7 +118,9 @@ export function useSubmitGuard(existing) {
 // page load.
 //
 // Every entry pushed here records its `depth`, how many entries this app has
-// opened before it, which is how goBack knows whether Back stays in the app.
+// opened before it, which is how goBack knows whether Back stays in the app, and
+// an `id` of its own, so what is remembered about one visit to an address is not
+// mistaken for another's.
 // A route carries `via`, how it was reached: 'push' for a link, 'back' for
 // goBack, 'pop' for the browser's own Back and Forward.
 export function useRoute() {
@@ -126,7 +128,7 @@ export function useRoute() {
 
     const navigate = useCallback((path) => {
         const depth = (window.history.state?.depth ?? 0) + 1;
-        window.history.pushState({ depth }, '', path);
+        window.history.pushState({ depth, id: crypto.randomUUID() }, '', path);
         setRoute({ ...parseRoute(window.location), via: 'push' });
     }, []);
 
@@ -136,6 +138,9 @@ export function useRoute() {
     // To wherever this was opened from, or to `fallbackPath` when the app was
     // opened right here and Back would leave it.
     const goBack = useCallback((fallbackPath) => {
+        // Back takes a moment to arrive, and until it does the entry still reads as
+        // the one being left: a second tap would go back twice.
+        if (goingBackRef.current) return;
         if ((window.history.state?.depth ?? 0) > 0) {
             goingBackRef.current = true;
             window.history.back();

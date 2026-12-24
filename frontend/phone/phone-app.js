@@ -9,7 +9,7 @@ import { PhoneSeason } from './episode-screen.js';
 import { Screen, TabBar } from './shell.js';
 import { ShowsScreen } from './shows-screen.js';
 import { WatchScreen } from './watch-screen.js';
-import { activeTab, phoneScreen, slideFor } from './model.js';
+import { activeTab, phoneScreen, settledAwayMessage, slideFor } from './model.js';
 
 const html = htm.bind(h);
 
@@ -47,6 +47,19 @@ export function PhoneApp({ board, actions, target, missing, route, goBack, theme
     const slideRef = useRef(null);
     useSlide(slideRef, route, screen);
 
+    // A change that finished after its season had closed. A failure goes on the
+    // board's banner; a save may have landed too late for whatever has been
+    // fetched since, so the board and the season, if open again, are refetched.
+    const [settledAway, setSettledAway] = useState(0);
+    const onSettledAway = (failure) => {
+        if (failure) {
+            actions.showError(settledAwayMessage(failure));
+            return;
+        }
+        actions.refreshBoard();
+        setSettledAway((n) => n + 1);
+    };
+
     const back = () => goBack(parentPath(target, shows, seasons));
     const draw = () => {
         if (loading || (!target && !missing)) {
@@ -79,6 +92,8 @@ export function PhoneApp({ board, actions, target, missing, route, goBack, theme
                 onRefreshBoard=${actions.refreshBoard}
                 onBack=${back}
                 onEdited=${actions.refreshBoard}
+                onSettledAway=${onSettledAway}
+                settledAway=${settledAway}
             />`;
         }
         if (screen === 'activity') {

@@ -421,6 +421,21 @@ export function withServerSkew(response, receivedMs) {
     return { ...response, serverSkewMs: Date.parse(response.now) - receivedMs };
 }
 
+// A season's data with one episode's timer replaced by a later reading of it. An
+// answer older than what is on screen changes nothing: a full refetch can start
+// after a timer check and still finish first.
+export function mergeTimer(data, episode, timer, receivedMs) {
+    if (Date.parse(timer.now) < Date.parse(data.now)) return data;
+    return {
+        ...withServerSkew({ ...data, now: timer.now }, receivedMs),
+        episodes: data.episodes.map((ep) =>
+            ep.episode === episode
+                ? { ...ep, session: timer.session, adjust_secs: timer.adjust_secs }
+                : ep,
+        ),
+    };
+}
+
 // How long ago something happened, at the precision the feed actually claims.
 //
 // The five-minute floor is what keeps the panel from being wrong in its most

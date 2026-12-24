@@ -241,7 +241,7 @@ function EmojiPicker({ post, onReact, onOpenFull }) {
 // note. Its effects get to key on mount for the same reason.
 //
 // Two layouts, one DOM: a dropdown anchored to the trigger inside the
-// position: relative .post-actions, which the `max-width: 640px` block turns
+// position: relative .post-actions, which the phone block in styles.css turns
 // into a bottom sheet by switching it to position: fixed — fixed escapes an
 // untransformed ancestor, so no JS measures anything. The scrim is present in
 // both, transparent on desktop and dimming on a phone, and is what handles
@@ -450,7 +450,7 @@ function Post({
 }) {
     const { post } = entry;
     return html`
-        <li class=${'post' + accentClass(post)}>
+        <li id=${`post-${post.id}`} class=${'post' + accentClass(post)}>
             <span class="post-time" title=${postTimeTitle(entry)}>${postTimeText(entry)}</span>
             <span class="post-author">${post.mine ? 'You' : post.author_name}</span>
             <div class="post-content">

@@ -1,0 +1,481 @@
+/* The phone screens (frontend/phone/). Bundled ahead of the rest of styles.css,
+   so a rule here that restyles a class shared with the desktop needs a .phone
+   ancestor to win. */
+
+/* ---- Screens ---- */
+
+/* The screen scrolls inside itself, so the page behind must not. */
+html:has(.phone) {
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
+.icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--text-subtle);
+    font-size: 1.3rem;
+    cursor: pointer;
+}
+
+/* Bars run to the screen edge; what is in them keeps to the page's width and
+   clear of the notch. */
+.screen-head {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 52px;
+    padding: env(safe-area-inset-top) max(8px, env(safe-area-inset-right), (100% - 760px) / 2) 0
+        max(8px, env(safe-area-inset-left), (100% - 760px) / 2);
+    box-sizing: content-box;
+    background: var(--surface);
+}
+
+.screen-titles {
+    flex: 1;
+    min-width: 0;
+}
+
+.screen-title {
+    overflow: hidden;
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* With nothing before it, the title lines up with the content below. */
+.screen-titles:first-child {
+    padding-left: 8px;
+}
+
+.screen-subtitle {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* ---- Sheets ---- */
+
+.sheet-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: light-dark(rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.6));
+}
+
+/* The bottom padding beyond the inset keeps the last item out of the strip that
+   belongs to Safari while its toolbar is collapsed. */
+.sheet {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 31;
+    display: flex;
+    flex-direction: column;
+    max-width: 760px;
+    max-height: 85dvh;
+    margin-inline: auto;
+    padding: 0.4rem 0.9rem calc(1.5rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    border-radius: 0.9rem 0.9rem 0 0;
+    background: var(--surface);
+    box-shadow: 0 -4px 16px var(--shadow);
+    outline: none;
+}
+
+.sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: none;
+    margin-right: -0.5rem;
+}
+
+.sheet-title {
+    padding-left: 0.6rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.sheet-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.sheet-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    min-height: 48px;
+    padding: 0.6rem;
+    border: 0;
+    border-radius: 0.5rem;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sheet-item .bi {
+    color: var(--text-muted);
+}
+
+.sheet-item[aria-pressed='true'] {
+    background: var(--surface-accent);
+}
+
+.sheet-item.asking,
+.sheet-item.asking .bi {
+    background: var(--red-bg);
+    color: var(--red);
+}
+
+.icon-btn:active,
+.sheet-item:not(.asking):active {
+    background: var(--surface-hover);
+}
+
+/* ---- Episode ---- */
+
+/* Sized to what the keyboard leaves visible; see use-keyboard.js. No transform
+   here or on anything inside that holds a sheet: it would pin a position: fixed
+   sheet to that element instead of the screen. */
+.episode-screen {
+    position: fixed;
+    top: var(--vv-top, 0px);
+    right: 0;
+    left: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    height: var(--vv-height, 100dvh);
+    background: var(--surface);
+}
+
+.episode-top {
+    flex: none;
+    border-bottom: 1px solid var(--border);
+}
+
+.episode-screen > .error {
+    flex: none;
+    margin: 8px 16px 0;
+}
+
+.clock {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px 16px 14px;
+}
+
+.clock-time {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.5rem;
+    border: 0;
+    border-radius: 1rem;
+    background: none;
+    color: var(--text);
+    font-family: inherit;
+    font-size: 3.75rem;
+    font-weight: 300;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+    cursor: pointer;
+}
+
+.clock-time.paused {
+    color: var(--text-muted);
+}
+
+.clock-state {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.clock-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.clock-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    min-height: 44px;
+    padding: 0 0.5rem;
+    border: 0;
+    border-radius: 10px;
+    background: light-dark(#f0f0f0, #2a2a2a);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+}
+
+.clock-pause {
+    background: var(--blue-fill);
+    color: #fff;
+    font-size: 1.2rem;
+}
+
+.clock-start {
+    min-height: 56px;
+    margin: 8px 0 2px;
+    padding: 0 2rem;
+    border: 0;
+    border-radius: 28px;
+    background: var(--blue-fill);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1.15rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.clock-btn:active,
+.clock-start:active,
+.send-btn:active {
+    opacity: 0.7;
+}
+
+.clock-correct {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.clock-note {
+    margin-top: 6px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+}
+
+.clock-correct .clock-row {
+    margin-top: 6px;
+}
+
+.clock-total {
+    min-width: 3.5rem;
+    font-size: 0.9rem;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.clock-reset {
+    min-height: 44px;
+    margin-bottom: -12px;
+    padding: 0 1rem;
+    border: 0;
+    background: none;
+    color: var(--blue-text);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+/* Holds its place, so the first nudge does not push the notes down. */
+.clock-reset.off {
+    visibility: hidden;
+}
+
+.hidden-notes {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.hidden-notes button {
+    min-height: 44px;
+    padding: 0 0.75rem;
+    border: 0;
+    background: none;
+    color: var(--blue-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.episode-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px max(16px, env(safe-area-inset-right), (100% - 728px) / 2) 12px
+        max(16px, env(safe-area-inset-left), (100% - 728px) / 2);
+}
+
+.episode-skip-line {
+    padding-bottom: 8px;
+    color: var(--text-subtle);
+    font-size: 0.8rem;
+}
+
+.phone .dock {
+    flex: none;
+    align-items: flex-end;
+    margin: 0;
+    padding: 8px max(12px, env(safe-area-inset-right), (100% - 728px) / 2)
+        calc(8px + env(safe-area-inset-bottom))
+        max(12px, env(safe-area-inset-left), (100% - 728px) / 2);
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+}
+
+.phone .dock .post-input,
+.phone .dock .post-input-wrap::after {
+    padding: 0.6rem 1rem;
+    border-radius: 22px;
+}
+
+/* The page's border-box reset does not reach pseudo-elements, and without it the
+   replica's 44px minimum would leave its padding out. */
+.phone .dock .post-input-wrap::after {
+    box-sizing: border-box;
+}
+
+.phone .dock .reply-chip {
+    margin-bottom: 0;
+    padding-block: 0;
+}
+
+.phone .dock .reply-chip .post-action {
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+}
+
+.send-btn {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--blue-fill);
+    color: #fff;
+    font-size: 1.2rem;
+    cursor: pointer;
+}
+
+.send-btn[aria-disabled='true']:not([aria-busy='true']) {
+    opacity: 0.4;
+}
+
+/* ---- Episode, with the keyboard up ---- */
+
+.keyboard .dock {
+    padding-bottom: 8px;
+}
+
+.keyboard .clock {
+    padding-bottom: 6px;
+}
+
+.keyboard .clock-row,
+.keyboard .clock-correct,
+.keyboard .clock-note,
+.keyboard .hidden-notes {
+    display: none;
+}
+
+.keyboard .clock-time {
+    flex-direction: row;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 1.9rem;
+}
+
+.keyboard .clock-start {
+    min-height: 44px;
+    margin: 0;
+    font-size: 1rem;
+}
+
+/* ---- Episode, on a phone held sideways ---- */
+
+/* Too short to stack a bar, a clock and a list, so the first two share a line
+   when the clock leaves the bar enough of it. */
+@media (max-height: 500px) {
+    .episode-top {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+    }
+
+    .episode-top .screen-head {
+        flex: 1 0 200px;
+    }
+
+    /* Beside the clock, which keeps clear of the notch for both. */
+    .episode-top .screen-head:has(+ .clock:not(:has(.clock-correct))) {
+        padding-right: 0;
+    }
+
+    .clock,
+    .keyboard .clock {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 4px 10px;
+        padding: max(4px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 4px 0;
+    }
+
+    .clock-time {
+        padding: 0 0.5rem;
+        font-size: 1.9rem;
+    }
+
+    .clock-row,
+    .clock-correct .clock-row,
+    .clock-note {
+        margin-top: 0;
+    }
+
+    .clock-start {
+        min-height: 44px;
+        margin: 0;
+        font-size: 1rem;
+    }
+
+    .clock-correct {
+        flex-direction: row;
+        gap: 10px;
+    }
+
+    .clock-reset {
+        margin-bottom: 0;
+        padding: 0;
+    }
+}

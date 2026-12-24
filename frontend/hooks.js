@@ -104,21 +104,38 @@ export function useSubmitGuard(existing) {
 
     const canCancel = useCallback(() => guard.canCancel(), [guard]);
 
-    return { busy, run, canCancel };
+    // The guard as well as the state: one that outlives its form may still be busy
+    // with a submit made before this form was mounted.
+    return { busy: busy || !guard.canCancel(), run, canCancel };
 }
 
-// The current route, and the two ways to change it. The routes themselves are
+// The current route, and the ways to change it. The routes themselves are
 // routes.js; this is the History API around them, small enough that a router
 // library would cost more than it saves.
 //
 // Links are ordinary hrefs, so copy-link, middle-click, and a modified click all
 // work; a plain click is intercepted here and becomes a pushState instead of a
 // page load.
+//
+// Every entry pushed here records its `depth`, how many entries this app has
+// opened before it, which is how goBack knows whether Back stays in the app.
 export function useRoute() {
     const [route, setRoute] = useState(() => parseRoute(window.location));
 
     const navigate = useCallback((path) => {
-        window.history.pushState(null, '', path);
+        const depth = (window.history.state?.depth ?? 0) + 1;
+        window.history.pushState({ depth }, '', path);
+        setRoute(parseRoute(window.location));
+    }, []);
+
+    // To wherever this was opened from, or to `fallbackPath` when the app was
+    // opened right here and Back would leave it.
+    const goBack = useCallback((fallbackPath) => {
+        if ((window.history.state?.depth ?? 0) > 0) {
+            window.history.back();
+            return;
+        }
+        window.history.replaceState(window.history.state, '', fallbackPath);
         setRoute(parseRoute(window.location));
     }, []);
 
@@ -146,7 +163,7 @@ export function useRoute() {
         return () => document.removeEventListener('click', handler);
     }, [navigate]);
 
-    return { route, setRoute, navigate };
+    return { route, setRoute, navigate, goBack };
 }
 
 // Refetch when the tab regains focus, so changes other people made while this

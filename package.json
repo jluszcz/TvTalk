@@ -25,26 +25,26 @@
         "node": ">=22"
     },
     "devDependencies": {
-        "@cloudflare/vitest-plugin": "^1.10.0",
+        "@cloudflare/vitest-plugin": "^1.13.2",
         "@eslint/js": "^10.0.1",
-        "concurrently": "^10.0.7",
+        "concurrently": "^10.1.0",
         "esbuild": "^0.28.2",
-        "eslint": "^10.16.0",
-        "globals": "^17.14.0",
+        "eslint": "^10.17.0",
+        "globals": "^17.15.1",
         "husky": "^9.1.7",
-        "lint-staged": "^17.6.3",
-        "prettier": "^3.10.1",
+        "lint-staged": "^17.7.1",
+        "prettier": "^3.10.3",
         "unicode-emoji-json": "^0.9.0",
         "vitest": "^5.1.2",
-        "wrangler": "^4.169.0"
+        "wrangler": "^4.177.0"
     },
     "dependencies": {
-        "@hono/zod-validator": "^0.9.1",
-        "hono": "^4.13.28",
+        "@hono/zod-validator": "^0.9.3",
+        "hono": "^5.0.6",
         "htm": "^3.1.1",
-        "jose": "^6.2.18",
-        "lucide-preact": "^1.83.0",
-        "preact": "^11.2.0",
+        "jose": "^6.3.1",
+        "lucide-preact": "^1.96.0",
+        "preact": "^11.3.0",
         "zod": "^4.6.7"
     }
 }
